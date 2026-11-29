@@ -32,7 +32,7 @@ func _on_body_entered(body: Node2D) -> void:
 	active = true
 	player.set_checkpoint(global_position)
 	player.melt.reset()
-	player.give_dash_charge()
+	player.refill_dash()
 	_show_text("CHECKPOINT")
 
 

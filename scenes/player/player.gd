@@ -1,14 +1,14 @@
 class_name Player
 extends CharacterBody2D
-## Mr Snowman: andar com embalo, ladeiras, pulo, abaixar e dash.
+## Mr Snowman: andar com embalo, ladeiras, pulo, abaixar, slide e dash.
 ## Todos os números de ajuste estão nos @export abaixo. Dá para mexer neles
 ## pelo Inspetor do Godot (selecione o nó Player) sem tocar no código.
 ## A vida/derretimento fica no nó filho "Melt" (melt.gd).
 
 ## Emitido quando o dash começa.
 signal dashed
-## Emitido quando o boneco ganha ou gasta a carga de dash.
-signal dash_charge_changed(has_charge: bool)
+## Emitido quando o slide começa.
+signal slid
 ## Emitido quando o número de sorvetes coletados muda.
 signal ice_creams_changed(count: int)
 ## Emitido quando o boneco morre (derreteu ou caiu num buraco).
@@ -19,9 +19,11 @@ signal hurt
 signal checkpoint_reached
 
 @export_group("Andar")
-@export var base_speed: float = 150.0          ## Velocidade normal andando (pixels/segundo).
-@export var max_speed: float = 480.0           ## Limite absoluto de velocidade.
-@export var ground_acceleration: float = 900.0 ## Quão rápido chega na velocidade base no chão.
+@export var base_speed: float = 150.0          ## Velocidade inicial andando (pixels/segundo).
+@export var max_run_speed: float = 260.0       ## Andando sempre para o mesmo lado, a velocidade sobe até aqui.
+@export var run_speed_gain: float = 22.0       ## Quanto a velocidade andando sobe por segundo (150 → 260 em ~5 s).
+@export var max_speed: float = 480.0           ## Limite absoluto de velocidade (ladeira, slide, boosts).
+@export var ground_acceleration: float = 900.0 ## Quão rápido chega na velocidade de corrida no chão.
 @export var air_acceleration: float = 600.0    ## Controle no ar.
 @export var turn_acceleration: float = 1800.0  ## Força de frenagem ao inverter a direção.
 @export var ground_friction: float = 800.0     ## Freio ao soltar A/D no chão.
@@ -39,6 +41,13 @@ signal checkpoint_reached
 @export var ramp_launch_multiplier: float = 1.5  ## Força do lançamento ao sair do topo de uma rampa subindo.
 @export var ramp_jump_bonus: float = 0.6         ## Quanto da força da rampa soma ao pulo (rampa + W = pulo gigante).
 
+@export_group("Slide")
+@export var slide_boost: float = 200.0     ## Velocidade extra do slide (S correndo).
+@export var slide_duration: float = 0.4    ## Segundos que o boost do slide dura.
+@export var slide_cooldown: float = 1.5    ## Segundos até poder dar outro slide.
+@export var slide_min_speed: float = 120.0 ## Precisa estar pelo menos nessa velocidade para dar slide.
+@export var slide_end_decay: float = 500.0 ## Depois do boost, quão rápido a velocidade extra do slide some.
+
 @export_group("Pulo")
 @export var jump_velocity: float = -360.0      ## Força do pulo (negativo = para cima).
 @export var gravity: float = 1000.0
@@ -51,7 +60,7 @@ signal checkpoint_reached
 @export_group("Dash")
 @export var dash_speed: float = 420.0
 @export var dash_duration: float = 0.16
-@export var start_with_dash_charge: bool = false ## Começa a fase com o dash carregado?
+@export var dash_cooldown: float = 2.0 ## Segundos para o dash recarregar depois de usar.
 
 @export_group("Dano")
 @export var invulnerable_time: float = 1.0 ## Segundos piscando sem levar dano depois de um golpe.
@@ -65,7 +74,6 @@ var facing: int = 1
 var boost_timer: float = 0.0
 var is_crouching: bool = false
 var is_dashing: bool = false
-var has_dash_charge: bool = false
 var ice_creams_collected: int = 0
 ## false durante cenas (cutscenes): o jogador não controla o boneco.
 var controls_enabled: bool = true
@@ -74,10 +82,16 @@ var spawn_position: Vector2
 
 ## Quantos sorvetes tinha ao passar no último checkpoint (o contador volta para isso ao morrer).
 var _ice_creams_at_checkpoint: int = 0
+## Velocidade de corrida atual: sobe de base_speed até max_run_speed andando sem parar.
+var _run_speed: float = 150.0
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _dash_timer: float = 0.0
+var _dash_cooldown_timer: float = 0.0
+var _slide_timer: float = 0.0
+var _slide_cooldown_timer: float = 0.0
+var _slide_fade_timer: float = 0.0
 var _was_on_floor: bool = false
 ## Velocidade para cima que a rampa daria agora (negativa = para cima; 0 fora de rampa).
 var _ramp_lift: float = 0.0
@@ -97,9 +111,9 @@ var _crouch_height: float = 16.0
 func _ready() -> void:
 	add_to_group("player")
 	spawn_position = global_position
+	_run_speed = base_speed
 	collision_shape.shape = collision_shape.shape.duplicate()
 	_stand_height = (collision_shape.shape as CapsuleShape2D).height
-	has_dash_charge = start_with_dash_charge
 	melt.melted.connect(die)
 
 
@@ -113,9 +127,13 @@ func _physics_process(delta: float) -> void:
 	if input_dir != 0:
 		facing = input_dir
 
-	# Dash: Espaço + A ou D. Espaço sozinho não faz nada. Precisa de carga (sorvete).
+	# Dash: Espaço + A ou D. Espaço sozinho não faz nada. Recarrega sozinho.
 	if controls_enabled and Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash() and _hurt_timer <= 0.0:
 		_start_dash(input_dir)
+
+	# Slide: apertar S correndo.
+	if controls_enabled and Input.is_action_just_pressed("crouch") and can_slide() and not is_dashing and _hurt_timer <= 0.0:
+		_start_slide()
 
 	if is_dashing:
 		_process_dash(delta)
@@ -132,6 +150,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_ramp_launch(delta)
 
+	# Bateu num obstáculo andando: perde a velocidade de corrida acumulada.
+	if is_on_wall() and input_dir != 0 and signf(get_wall_normal().x) == -input_dir:
+		_run_speed = base_speed
+
 	if global_position.y > death_y:
 		die()
 
@@ -139,18 +161,30 @@ func _physics_process(delta: float) -> void:
 	_update_visual(delta)
 
 
-# --- API pública (usada por sorvetes, inimigos, checkpoints etc.) ---
+# --- API pública (usada por coletáveis, inimigos, checkpoints etc.) ---
 
 func can_dash() -> bool:
-	return has_dash_charge and not is_dashing
+	return not is_dashing and _dash_cooldown_timer <= 0.0
 
 
-## Dá a carga de dash (máximo 1, não acumula).
-func give_dash_charge() -> void:
-	if has_dash_charge:
-		return
-	has_dash_charge = true
-	dash_charge_changed.emit(true)
+## Recarga do dash: 1.0 = pronto, 0.0 = acabou de usar.
+func dash_ready_ratio() -> float:
+	if dash_cooldown <= 0.0:
+		return 1.0
+	return 1.0 - clampf(_dash_cooldown_timer / dash_cooldown, 0.0, 1.0)
+
+
+## Deixa o dash pronto na hora (checkpoint, renascer).
+func refill_dash() -> void:
+	_dash_cooldown_timer = 0.0
+
+
+func can_slide() -> bool:
+	return is_on_floor() and _slide_cooldown_timer <= 0.0 and absf(velocity.x) >= slide_min_speed
+
+
+func is_sliding() -> bool:
+	return _slide_timer > 0.0
 
 
 func add_ice_cream() -> void:
@@ -165,9 +199,9 @@ func set_checkpoint(pos: Vector2) -> void:
 	checkpoint_reached.emit()
 
 
-## Dá velocidade extra por um tempo (ex.: sorvete de morango, gelo).
+## Dá velocidade extra por um tempo (ex.: latinha de Soda, gelo).
 func apply_speed_boost(extra_speed: float, duration: float) -> void:
-	var new_speed: float = minf(maxf(absf(velocity.x), base_speed) + extra_speed, max_speed)
+	var new_speed: float = minf(maxf(absf(velocity.x), _run_speed) + extra_speed, max_speed)
 	velocity.x = facing * new_speed
 	boost_timer = maxf(boost_timer, duration)
 
@@ -181,6 +215,8 @@ func take_hit(damage: float, from_x: float, knockback: Vector2) -> bool:
 	if dir == 0.0:
 		dir = -facing
 	is_dashing = false
+	_slide_timer = 0.0
+	_run_speed = base_speed
 	velocity = Vector2(dir * knockback.x, -knockback.y)
 	_hurt_timer = hurt_time
 	_invulnerable_timer = invulnerable_time
@@ -199,6 +235,7 @@ func set_cutscene_mode(on: bool) -> void:
 	melt.frozen = on
 	if on:
 		is_dashing = false
+		_slide_timer = 0.0
 		_jump_buffer_timer = 0.0
 
 
@@ -213,12 +250,16 @@ func respawn() -> void:
 	velocity = Vector2.ZERO
 	boost_timer = 0.0
 	is_dashing = false
+	_run_speed = base_speed
+	_slide_timer = 0.0
+	_slide_fade_timer = 0.0
+	_slide_cooldown_timer = 0.0
 	_hurt_timer = 0.0
 	_invulnerable_timer = 0.0
 	_ramp_lift = 0.0
 	_set_crouch(false)
 	melt.reset()
-	give_dash_charge() # Renasce com o dash carregado.
+	refill_dash() # Renasce com o dash pronto.
 	# Os sorvetes pegos depois do checkpoint voltam para o mapa, então saem do contador.
 	ice_creams_collected = _ice_creams_at_checkpoint
 	ice_creams_changed.emit(ice_creams_collected)
@@ -240,6 +281,10 @@ func _update_timers(delta: float, on_floor: bool) -> void:
 	boost_timer = maxf(boost_timer - delta, 0.0)
 	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
 	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
+	_dash_cooldown_timer = maxf(_dash_cooldown_timer - delta, 0.0)
+	_slide_timer = maxf(_slide_timer - delta, 0.0)
+	_slide_cooldown_timer = maxf(_slide_cooldown_timer - delta, 0.0)
+	_slide_fade_timer = maxf(_slide_fade_timer - delta, 0.0)
 
 
 func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
@@ -259,16 +304,20 @@ func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
 	var moving_dir: int = int(signf(velocity.x))
 
 	if input_dir != 0 and not is_crouching:
-		var target: float = input_dir * base_speed
+		var target: float = input_dir * _run_speed
 		if moving_dir != 0 and input_dir != moving_dir:
-			# Invertendo a direção: freia forte.
-			velocity.x = move_toward(velocity.x, target, turn_acceleration * delta)
-		elif absf(velocity.x) < base_speed:
+			# Invertendo a direção: freia forte e perde a velocidade de corrida.
+			_run_speed = base_speed
+			velocity.x = move_toward(velocity.x, input_dir * base_speed, turn_acceleration * delta)
+		elif absf(velocity.x) < _run_speed:
 			var accel: float = ground_acceleration if on_floor else air_acceleration
 			velocity.x = move_toward(velocity.x, target, accel * delta)
 		elif boost_timer <= 0.0:
-			# Acima da velocidade base: mantém o embalo e só perde devagar depois do tempo de boost.
+			# Acima da velocidade de corrida: mantém o embalo e só perde devagar depois do tempo de boost.
 			velocity.x = move_toward(velocity.x, target, momentum_decay * delta)
+		# Correndo sem parar para o mesmo lado: a velocidade de corrida vai subindo.
+		if on_floor and absf(velocity.x) >= _run_speed - 5.0:
+			_run_speed = minf(_run_speed + run_speed_gain * delta, max_run_speed)
 	elif not on_slope:
 		if is_crouching and on_floor and absf(velocity.x) > base_speed:
 			# Abaixado e rápido: desliza mantendo o embalo, igual a quem segura a direção.
@@ -279,6 +328,12 @@ func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
 			if on_floor:
 				friction = crouch_friction if is_crouching else ground_friction
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+		if input_dir == 0 and absf(velocity.x) < base_speed:
+			_run_speed = base_speed # Parou: volta para a velocidade inicial.
+
+	# Fim do slide: a velocidade extra dele some rápido (o boost "dura pouquinho").
+	if _slide_timer <= 0.0 and _slide_fade_timer > 0.0 and not on_slope and absf(velocity.x) > _run_speed:
+		velocity.x = move_toward(velocity.x, signf(velocity.x) * _run_speed, slide_end_decay * delta)
 
 	velocity.x = clampf(velocity.x, -max_speed, max_speed)
 
@@ -327,8 +382,7 @@ func _update_ramp_launch(delta: float) -> void:
 func _start_dash(dir: int) -> void:
 	is_dashing = true
 	_dash_timer = dash_duration
-	has_dash_charge = false
-	dash_charge_changed.emit(false)
+	_dash_cooldown_timer = dash_cooldown
 	var speed: float = dash_speed
 	if int(signf(velocity.x)) == dir:
 		speed = maxf(speed, absf(velocity.x))
@@ -343,6 +397,18 @@ func _process_dash(delta: float) -> void:
 	if _dash_timer <= 0.0 or is_on_wall():
 		is_dashing = false
 		boost_timer = momentum_hold_time
+
+
+## Slide (estilo Apex): boost forte e curtinho na direção em que está correndo.
+func _start_slide() -> void:
+	var dir: float = signf(velocity.x)
+	velocity.x = dir * minf(absf(velocity.x) + slide_boost, max_speed)
+	_slide_timer = slide_duration
+	_slide_fade_timer = slide_duration + 0.6
+	_slide_cooldown_timer = slide_cooldown
+	boost_timer = maxf(boost_timer, slide_duration)
+	_set_crouch(true)
+	slid.emit()
 
 
 func _update_crouch(on_floor: bool) -> void:
@@ -379,6 +445,9 @@ func _update_visual(delta: float) -> void:
 	if is_dashing:
 		sx = 1.3
 		sy = 0.8
+	elif is_sliding():
+		sx = 1.25
+		sy = 0.55
 	elif is_crouching:
 		sy = 0.6
 	# Encolhe conforme derrete (só visual, a colisão não muda).

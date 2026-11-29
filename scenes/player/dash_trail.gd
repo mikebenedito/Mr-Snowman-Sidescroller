@@ -1,7 +1,7 @@
 class_name DashTrail
 extends Node
-## Rastro do dash (estilo Celeste): enquanto o Mr Snowman está no dash,
-## deixa cópias coloridas do boneco para trás, que vão sumindo.
+## Rastro do dash (estilo Celeste): enquanto o Mr Snowman está no dash ou no
+## boost do slide, deixa cópias coloridas do boneco para trás, que vão sumindo.
 
 @export var spawn_interval: float = 0.03 ## Segundos entre cada "fantasma".
 @export var lifetime: float = 0.3        ## Quanto tempo cada fantasma leva para sumir.
@@ -16,10 +16,11 @@ var _color_index: int = 0
 
 func _ready() -> void:
 	player.dashed.connect(_on_player_dashed)
+	player.slid.connect(_on_player_dashed)
 
 
 func _physics_process(delta: float) -> void:
-	if not player.is_dashing:
+	if not (player.is_dashing or player.is_sliding()):
 		return
 	_timer -= delta
 	if _timer <= 0.0:

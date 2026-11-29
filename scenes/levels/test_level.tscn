@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/obstacles/grill.tscn" id="10_grill"]
 [ext_resource type="Script" path="res://scenes/obstacles/fence.gd" id="11_fence"]
 [ext_resource type="PackedScene" path="res://scenes/checkpoints/ice_cream_truck.tscn" id="12_truck"]
+[ext_resource type="PackedScene" path="res://scenes/collectibles/soda_can.tscn" id="13_soda"]
 
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("1_level")
@@ -111,16 +112,14 @@ stop_marker = NodePath("../DogStopFence")
 [node name="Chocolate1" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(220, 186)
 
-[node name="Strawberry1" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Soda1" parent="IceCreams" instance=ExtResource("13_soda")]
 position = Vector2(560, 246)
-flavor = 1
 
 [node name="Chocolate2" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(995, 111)
 
-[node name="Strawberry2" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Soda2" parent="IceCreams" instance=ExtResource("13_soda")]
 position = Vector2(1400, 316)
-flavor = 1
 
 [node name="Chocolate3" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(1850, 126)

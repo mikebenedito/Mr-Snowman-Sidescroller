@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scenes/props/npc.gd" id="14_npc"]
 [ext_resource type="Script" path="res://scripts/dialogue_trigger.gd" id="15_trigger"]
 [ext_resource type="PackedScene" path="res://scenes/ui/end_screen.tscn" id="16_end"]
+[ext_resource type="PackedScene" path="res://scenes/collectibles/soda_can.tscn" id="17_soda"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
 size = Vector2(16, 400)
@@ -337,9 +338,8 @@ position = Vector2(6250, 746)
 [node name="Choc07" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(7100, 746)
 
-[node name="Straw01" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Soda01" parent="IceCreams" instance=ExtResource("17_soda")]
 position = Vector2(7800, 746)
-flavor = 1
 
 [node name="Choc08" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(8650, 946)
@@ -347,13 +347,11 @@ position = Vector2(8650, 946)
 [node name="Choc09" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(9750, 918)
 
-[node name="Straw02" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Soda02" parent="IceCreams" instance=ExtResource("17_soda")]
 position = Vector2(10700, 846)
-flavor = 1
 
-[node name="Straw03" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Soda03" parent="IceCreams" instance=ExtResource("17_soda")]
 position = Vector2(11450, 846)
-flavor = 1
 
 [node name="Choc10" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(12750, 1066)
@@ -459,8 +457,16 @@ text = "HINT_SLOPE"
 label_settings = SubResource("LabelSettings_hint")
 horizontal_alignment = 1
 
-[node name="KeepMoving" type="Label" parent="Hints"]
-offset_left = 3090.0
+[node name="Slide" type="Label" parent="Hints"]
+offset_left = 2200.0
+offset_top = 330.0
+offset_right = 2500.0
+offset_bottom = 346.0
+text = "HINT_SLIDE"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1
+
+[node name="KeepMoving" type="Label" parent="Hints"]offset_left = 3090.0
 offset_top = 268.0
 offset_right = 3410.0
 offset_bottom = 284.0
@@ -486,12 +492,12 @@ text = "HINT_RAMP"
 label_settings = SubResource("LabelSettings_hint")
 horizontal_alignment = 1
 
-[node name="Strawberry" type="Label" parent="Hints"]
+[node name="Soda" type="Label" parent="Hints"]
 offset_left = 7650.0
 offset_top = 688.0
 offset_right = 7950.0
 offset_bottom = 704.0
-text = "HINT_STRAWBERRY"
+text = "HINT_SODA"
 label_settings = SubResource("LabelSettings_hint")
 horizontal_alignment = 1
 
