@@ -27,8 +27,10 @@ Lore completa em [`docs/lore.md`](docs/lore.md). Resumo: Ms Snowman derrete no f
 O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o projeto avança.
 
 1. **Rua da casa da criança (tutorial):** Mr Snowman começa a andar, foge de **cachorros** e desliza nas **ladeiras da rua**. No final ele **pergunta a uma pessoa a direção do Polo Norte**, segue nessa direção, e **agentes da CIA o avistam e começam a persegui-lo**. Fim da fase.
+   - **Roteiro completo:** [`docs/roteiro_fase1.md`](docs/roteiro_fase1.md) (abertura → chocolate → 1ª perseguição do cachorro → pessoa indica ônibus para o aeroporto → 2ª perseguição com placas e agentes da CIA no caminhão de sorvete → entra no ônibus → CIA chega e liga para o chefe).
+   - **Obstáculos:** latas de lixo, carros, caixas de correio, churrasqueiras (estilo norte-americano) + **buracos** (cair = morrer).
    - **Abertura:** começa ao lado da **poça da Ms Snowman**.
-   - **Foco atual:** só esta fase. **Sem agentes da CIA por enquanto**: apenas fugir dos cachorros e evitar derreter.
+   - **Foco atual:** só esta fase. Agentes da CIA aparecem só como **personagens do roteiro** (caminhão de sorvete e final), não como inimigos.
 2. *(a definir — candidatos pela lore: Egito, Área 51, nuvens, Polo Norte)*
 
 ### Design atual (resumo)
@@ -53,6 +55,8 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
   - **Chocolate** — cura (reverte parte do derretimento).
   - **Morango** — cura e dá **boost de velocidade**.
 - **Checkpoint:** **caminhão de sorvete**.
+- **Cachorros (fase 1):** **perseguem** o Mr Snowman e **mordem**, fazendo ele **derreter** (perder vida). **Não dá para vencer o cachorro, só fugir.**
+- **Morte:** cair em buraco ou derreter por completo → volta para o **último checkpoint**.
 - **Inimigos:** sim. Atrapalham o movimento e alguns têm ataques que aceleram o derretimento.
 - **Plataforma:** PC, teclado (controle pode vir depois — ver regra do Input Map).
 - **Arte:** pixel art, nenhum sprite ainda (começar com formas simples/placeholders).
@@ -81,6 +85,22 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - Nunca editar a pasta `.godot/` (é cache gerado pelo editor).
 - Se o usuário estiver com uma cena aberta no editor enquanto o Claude edita o `.tscn`, avisar para ele recarregar a cena (o editor pode sobrescrever as mudanças).
 
+## Arquivos principais
+
+- `scenes/main.tscn` — cena inicial; por enquanto só carrega a fase de teste.
+- `scenes/player/player.tscn` + `player.gd` — o Mr Snowman (CharacterBody2D). **Todos os números de ajuste do movimento são `@export`** no topo do `player.gd` (editáveis no Inspetor). API para as próximas fases: `apply_speed_boost(extra, duração)`, `respawn()`, `spawn_position`, sinal `dashed`.
+- `scenes/player/snowman_visual.gd` — desenho provisório do boneco (substituir por sprite na Fase 6). Propriedade `flat_color` desenha o boneco como silhueta de uma cor (usada pelo rastro).
+- `scenes/player/dash_trail.gd` — `DashTrail` (nó filho do Player): rastro de "fantasmas" coloridos durante o dash, estilo Celeste. Cores, intervalo e duração são `@export`. **Quando o sprite pixel art chegar, adaptar o rastro para copiar o sprite.**
+- `scripts/terrain.gd` — `Terrain`: chão/plataforma que se desenha a partir do `CollisionPolygon2D` filho.
+- `scenes/levels/test_level.tscn` — fase de teste do movimento, com painel de debug (velocidade, embalo, dash).
+
+### Como o movimento funciona (Fase 1)
+- **Embalo:** ao passar da velocidade base (ladeira, dash, boost), o boneco mantém a velocidade extra por `momentum_hold_time` (1,2 s) enquanto o jogador continuar segurando a direção; depois perde devagar. Soltar as teclas freia rápido.
+- **Ladeira:** puxa o boneco para baixo mesmo sem input; segurar **S** multiplica a força (desce mais rápido).
+- **Abaixar (S) no plano:** o boneco fica baixo (colisão menor) e desliza até parar, sem acelerar.
+- **Pulo:** segurar W = pulo completo (~68 px); toque rápido = pulo baixo (~32 px). Tem *coyote time* e *jump buffer*.
+- **Dash:** 420 px/s por 0,16 s, sem gravidade; 1 no ar por pulo; recarga de 0,35 s.
+
 ## Plano em fases
 
 Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
@@ -88,7 +108,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 | # | Fase | Objetivo | Status |
 |---|------|----------|--------|
 | 0 | Fundação | Criar o projeto Godot, estrutura de pastas, resolução da tela, mapeamento de controles | ✅ |
-| 1 | Movimento | Boneco de neve deslizando (com inércia/embalo), pulo, gravidade, rampas, câmera seguindo. Formas simples no lugar da arte | ⬜ |
+| 1 | Movimento | Boneco de neve deslizando (com inércia/embalo), pulo, gravidade, rampas, câmera seguindo. Formas simples no lugar da arte | 🟨 (feito e testado por simulação; falta o usuário jogar e ajustar) |
 | 2 | Derretimento | Barra de "gelo/vida" que cai com o tempo; o boneco encolhe visualmente; morte ao derreter por completo e reinício | ⬜ |
 | 3 | Sorvetes | Coletáveis que recuperam a vida; HUD mostrando vida e sorvetes coletados | ⬜ |
 | 4 | Fase jogável | Uma fase completa: tilemap, obstáculos/perigos, checkpoint e linha de chegada | ⬜ |
@@ -101,7 +121,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 (Decisões que ainda precisam ser tomadas com o usuário. Ao serem respondidas, mover para "Decisões tomadas".)
 
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
-- Cachorros: como atrapalham? (empurram, mordem e derretem, perseguem?)
+- Sugestões do Claude ainda sem resposta: cachorro um pouco mais rápido que a velocidade base (precisa de embalo para despistar); churrasqueira queima (derrete mais ao encostar); carros servem de plataforma; buracos = bueiros/obras; dicas de tecla na tela; cada trecho do tutorial ensina uma mecânica (ver tabela em `docs/roteiro_fase1.md`).
 - Quanto cada sorvete cura e quanto dura o boost do morango? (ajustar jogando)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
 - Lore do jogo (o usuário vai mandar).
@@ -125,5 +145,10 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-28** — Fase 0 concluída e confirmada pelo usuário no editor.
 - **2026-11-28** — Foco só na fase 1 do jogo, sem CIA: fugir de cachorros e não derreter.
 - **2026-11-28** — Sorvetes: chocolate (cura) e morango (cura + boost). Caminhão de sorvete = checkpoint. Abertura ao lado da poça da Ms Snowman.
+- **2026-11-28** — Cachorros perseguem e mordem (mordida = derrete).
+- **2026-11-28** — Dash com rastro estilo Celeste: silhuetas do boneco em tons de gelo (ciano, azul, lilás) que somem em 0,3 s.
+- **2026-11-28** — Roteiro da fase 1 definido pelo usuário (`docs/roteiro_fase1.md`). Obstáculos: lixo, carros, caixas de correio, churrasqueiras; buracos mortais.
+- **2026-11-28** — Ordem de trabalho: commit Fase 1 → Derretimento (Fase 2) → Sorvetes (Fase 3) → cachorro/obstáculos/buracos → montar a fase da rua com o roteiro, falas e cenas.
+- **2026-11-28** — Cachorro não pode ser vencido, só despistado. Morte (buraco ou derreter) volta ao último checkpoint.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

@@ -1,0 +1,70 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/test_level.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/terrain.gd" id="2_terrain"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+
+[node name="TestLevel" type="Node2D"]
+script = ExtResource("1_level")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="Sky" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.56, 0.72, 0.86, 1)
+
+[node name="Ground" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground"]
+polygon = PackedVector2Array(-320, -300, -300, -300, -300, 200, 300, 200, 450, 260, 650, 260, 800, 180, 950, 180, 1250, 330, 1550, 330, 1700, 250, 1900, 250, 2100, 400, 2600, 400, 2600, -300, 2620, -300, 2620, 900, -320, 900)
+
+[node name="Platform1" type="StaticBody2D" parent="."]
+position = Vector2(100, 145)
+script = ExtResource("2_terrain")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform1"]
+one_way_collision = true
+polygon = PackedVector2Array(0, 0, 80, 0, 80, 8, 0, 8)
+
+[node name="Platform2" type="StaticBody2D" parent="."]
+position = Vector2(960, 125)
+script = ExtResource("2_terrain")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform2"]
+one_way_collision = true
+polygon = PackedVector2Array(0, 0, 70, 0, 70, 8, 0, 8)
+
+[node name="Platform3" type="StaticBody2D" parent="."]
+position = Vector2(1720, 190)
+script = ExtResource("2_terrain")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform3"]
+one_way_collision = true
+polygon = PackedVector2Array(0, 0, 60, 0, 60, 8, 0, 8)
+
+[node name="Platform4" type="StaticBody2D" parent="."]
+position = Vector2(1820, 140)
+script = ExtResource("2_terrain")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform4"]
+one_way_collision = true
+polygon = PackedVector2Array(0, 0, 60, 0, 60, 8, 0, 8)
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(0, 198)
+
+[node name="DebugLayer" type="CanvasLayer" parent="."]
+
+[node name="DebugLabel" type="Label" parent="DebugLayer"]
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 200.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 10
+text = "debug"

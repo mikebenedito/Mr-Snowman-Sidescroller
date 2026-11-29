@@ -1,10 +1,7 @@
-[gd_scene format=3]
+[gd_scene load_steps=2 format=3]
 
-[node name="Main" type="Node2D"]
+[ext_resource type="PackedScene" path="res://scenes/levels/test_level.tscn" id="1_level"]
 
-[node name="Label" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 464.0
-offset_bottom = 40.0
-text = "Mr Snowman - Fase 0 OK"
+[node name="Main" type="Node"]
+
+[node name="TestLevel" parent="." instance=ExtResource("1_level")]

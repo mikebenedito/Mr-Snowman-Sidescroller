@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scenes/player/snowman_visual.gd" id="2_visual"]
+[ext_resource type="Script" path="res://scenes/player/dash_trail.gd" id="3_trail"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 7.0
+height = 26.0
+
+[node name="Player" type="CharacterBody2D"]
+floor_max_angle = 0.872665
+floor_snap_length = 12.0
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -13)
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2_visual")
+
+[node name="DashTrail" type="Node" parent="."]
+script = ExtResource("3_trail")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -30)
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0

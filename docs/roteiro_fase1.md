@@ -1,0 +1,38 @@
+# Roteiro — Fase 1: A Rua (Tutorial)
+
+> Roteiro do usuário (2026-11-28). Itens marcados como **[sugestão]** ainda não foram aprovados.
+
+## Sequência
+
+1. **Abertura** — Mr Snowman sai da frente da casa da criança, onde morava com a falecida esposa (poça da Ms Snowman ao lado).
+2. **Derretendo** — anda um pouco e sente que está derretendo.
+3. **Primeiro sorvete** — come um **sorvete de chocolate** (coletável), recupera um pouco de vida e reverte um pouco o derretimento.
+4. **Primeira perseguição** — um **cachorro** vem atrás dele; ele foge **deslizando e pulando obstáculos**.
+5. **Despista o cachorro.**
+6. **Pedindo informação** — encontra uma pessoa e pergunta para que lado fica o Polo Norte. A pessoa diz que é muito longe, que ele precisa ir de **avião**, que para isso precisa ir ao **aeroporto**, que também é longe, e que deve pegar um **ônibus** até lá.
+7. **Segunda perseguição** — o cachorro aparece de novo e o persegue.
+   - Durante a fuga, **placas** indicam a direção do ônibus para o aeroporto.
+   - Passa por **dois agentes da CIA tomando sorvete num caminhão de sorvete**; eles acham estranho um boneco de neve andando por aí.
+8. **Final** — despista o cachorro, chega ao **ponto de ônibus** a tempo e entra no ônibus para o aeroporto. O ônibus sai.
+9. **Gancho** — logo depois os dois agentes da CIA chegam ao ponto e **ligam para o chefe**. Fim da fase.
+
+## Elementos da fase
+
+- **Obstáculos (estilo norte-americano):** latas de lixo, carros, caixas de correio, churrasqueiras.
+- **Buracos** onde o Mr Snowman pode cair e morrer.
+- **Cachorro** que persegue e morde (mordida = derrete).
+- **Coletáveis:** sorvete de chocolate (cura); sorvete de morango (cura + boost).
+- **Checkpoint:** caminhão de sorvete.
+
+## [sugestão] Uma mecânica por trecho
+
+| Trecho | Mecânica ensinada |
+|---|---|
+| Saindo de casa | Andar (A/D) |
+| Derretendo + chocolate | Barra de vida, sorvete cura |
+| 1ª perseguição (rua em descida) | Ladeira + segurar S |
+| Latas de lixo / caixas de correio | Pular (W) |
+| Primeiro buraco | Dash (Espaço + direção) |
+| 2ª perseguição | Sorvete de morango (boost) para escapar |
+| Caminhão de sorvete da CIA | Checkpoint |
+
