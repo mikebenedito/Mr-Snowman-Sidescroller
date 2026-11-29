@@ -2,8 +2,10 @@ class_name Dog
 extends CharacterBody2D
 ## Cachorro: fica esperando até o Mr Snowman passar do marcador de início,
 ## aí persegue e morde. Não pode ser vencido — para de perseguir quando chega
-## no marcador de fim (ex.: uma cerca). Pula obstáculos e buracos sozinho.
-## Se o Mr Snowman morrer, o cachorro volta para onde começou.
+## no marcador de fim (ex.: uma cerca). Pula obstáculos e buracos pequenos sozinho.
+## - Se cair num buraco, reaparece atrás do Mr Snowman e continua perseguindo.
+## - Se o Mr Snowman morrer e renascer num checkpoint dentro do trecho de
+##   perseguição, o cachorro reaparece atrás dele (dá um tempinho de vantagem).
 
 enum State { WAITING, CHASING, STOPPED }
 
@@ -19,7 +21,9 @@ enum State { WAITING, CHASING, STOPPED }
 @export var gravity: float = 1000.0
 @export var pause_after_bite: float = 0.6 ## Segundos parado depois de morder.
 @export var hidden_until_start: bool = false ## Fica invisível enquanto espera (aparece "do nada" correndo).
-@export var death_y: float = 1200.0 ## Se cair abaixo disso (buraco), volta para o início.
+@export var death_y: float = 1200.0 ## Se cair abaixo disso (buraco), reaparece atrás do jogador.
+@export var respawn_distance: float = 280.0 ## Distância atrás do jogador onde o cachorro reaparece.
+@export var respawn_delay: float = 1.2 ## Segundos parado depois de reaparecer (vantagem para o jogador).
 
 var state: State = State.WAITING
 var facing: int = 1
@@ -44,7 +48,7 @@ func _ready() -> void:
 func _find_player() -> void:
 	_player = get_tree().get_first_node_in_group("player") as Player
 	if _player:
-		_player.died.connect(reset)
+		_player.died.connect(_on_player_died)
 
 
 ## Volta para o começo, esperando de novo.
@@ -71,19 +75,24 @@ func _physics_process(delta: float) -> void:
 			_chase(delta)
 		State.STOPPED:
 			velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
-			facing = int(signf(_player.global_position.x - global_position.x)) if absf(_player.global_position.x - global_position.x) > 4.0 else facing
+			var dx: float = _player.global_position.x - global_position.x
+			if absf(dx) > 4.0:
+				facing = int(signf(dx))
 
 	move_and_slide()
 
 	if global_position.y > death_y:
-		reset()
+		if state == State.CHASING:
+			_appear_behind_player()
+		else:
+			reset()
 
 	var waiting: bool = state == State.WAITING
 	visible = not (waiting and hidden_until_start)
 	bite.enabled = not waiting
 	visual.scale.x = facing
 	visual.set("running", absf(velocity.x) > 10.0)
-	visual.set("sitting", state == State.WAITING)
+	visual.set("sitting", waiting)
 
 
 func _should_start() -> bool:
@@ -104,11 +113,8 @@ func _chase(delta: float) -> void:
 		facing = dir
 	velocity.x = move_toward(velocity.x, dir * run_speed, acceleration * delta)
 
-	if _reached_stop():
-		state = State.STOPPED
-		global_position.x = stop_marker.global_position.x
-		velocity.x = 0.0
-		bark_label.visible = true
+	if _is_past_stop(global_position.x):
+		_stop_at_fence()
 		return
 
 	# Pula obstáculos (parede na frente) e buracos (sem chão na frente).
@@ -121,13 +127,76 @@ func _chase(delta: float) -> void:
 			velocity.y = jump_velocity
 
 
-func _reached_stop() -> bool:
+func _chase_direction() -> float:
+	if stop_marker:
+		return signf(stop_marker.global_position.x - _start_position.x)
+	return 1.0
+
+
+func _is_past_stop(x: float) -> bool:
 	if stop_marker == null:
 		return false
 	var stop_x: float = stop_marker.global_position.x
 	if _start_position.x < stop_x:
-		return global_position.x >= stop_x
-	return global_position.x <= stop_x
+		return x >= stop_x
+	return x <= stop_x
+
+
+func _stop_at_fence() -> void:
+	state = State.STOPPED
+	global_position.x = stop_marker.global_position.x
+	velocity.x = 0.0
+	bark_label.visible = true
+
+
+func _on_player_died() -> void:
+	# Espera o Mr Snowman ser levado ao checkpoint antes de decidir.
+	_after_player_respawn.call_deferred()
+
+
+func _after_player_respawn() -> void:
+	var px: float = _player.global_position.x
+	var dir: float = _chase_direction()
+	var before_start: bool = start_marker != null and (px - start_marker.global_position.x) * dir < 0.0
+	if before_start:
+		reset() # Checkpoint antes da perseguição: espera de novo.
+	elif _is_past_stop(px):
+		reset() # Checkpoint depois da cerca: esse cachorro já ficou para trás.
+		state = State.STOPPED
+		visible = false
+	else:
+		_appear_behind_player()
+
+
+## Reaparece no chão, um pouco atrás do Mr Snowman, e volta a perseguir
+## depois de um tempinho.
+func _appear_behind_player() -> void:
+	var dir: float = _chase_direction()
+	var target_x: float = _player.global_position.x - respawn_distance * dir
+	var ground: Variant = _find_ground(target_x)
+	# Se não tiver chão ali (buraco), tenta mais perto do jogador.
+	var tries: int = 0
+	while ground == null and tries < 8:
+		target_x += 40.0 * dir
+		ground = _find_ground(target_x)
+		tries += 1
+	if ground == null:
+		ground = _player.global_position
+		target_x = _player.global_position.x - 40.0 * dir
+	global_position = Vector2(target_x, (ground as Vector2).y)
+	velocity = Vector2.ZERO
+	state = State.CHASING
+	_pause_timer = respawn_delay
+	bark_label.visible = false
+
+
+func _find_ground(x: float) -> Variant:
+	var py: float = _player.global_position.y
+	var query := PhysicsRayQueryParameters2D.create(Vector2(x, py - 300.0), Vector2(x, py + 400.0), 1)
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return null
+	return hit.position
 
 
 func _on_bite_hit(_p: Player) -> void:

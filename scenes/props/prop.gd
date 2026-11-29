@@ -4,11 +4,17 @@ extends Node2D
 ## Elementos de cenário (só visuais, sem colisão). Desenho provisório até a Fase 6.
 ## Origem (0, 0) = no chão, no meio do objeto.
 
-enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN }
+enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP }
 
 @export var kind: Kind = Kind.HOUSE:
 	set(value):
 		kind = value
+		queue_redraw()
+## Só para RAMP: largura e altura da rampa. A origem fica no pé da rampa (início da subida).
+## Deve bater com a subida desenhada no polígono do chão.
+@export var ramp_size: Vector2 = Vector2(90, 45):
+	set(value):
+		ramp_size = value
 		queue_redraw()
 
 
@@ -26,6 +32,8 @@ func _draw() -> void:
 			_draw_cone()
 		Kind.SIGN:
 			_draw_sign()
+		Kind.RAMP:
+			_draw_ramp()
 
 
 func _draw_house() -> void:
@@ -90,6 +98,26 @@ func _draw_cone() -> void:
 	draw_rect(Rect2(-5, -2, 10, 2), Color("e8620c"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-3, -2), Vector2(3, -2), Vector2(0, -12)]), Color("ff7a1a"))
 	draw_rect(Rect2(-2, -7, 4, 2), Color.WHITE)
+
+
+func _draw_ramp() -> void:
+	# Rampa de madeira improvisada (tipo de skate) no fim da descida.
+	var w: float = ramp_size.x
+	var h: float = ramp_size.y
+	var wood := Color("b07a45")
+	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, -h)]), wood)
+	# Tábuas
+	for i in range(1, 5):
+		var x: float = w * i / 5.0
+		draw_line(Vector2(x, 0), Vector2(x, -h * x / w), wood.darkened(0.25), 1.0)
+	# Borda de cima (listrada, para chamar atenção)
+	for i in 6:
+		var a: float = float(i) / 6.0
+		var b: float = float(i + 1) / 6.0
+		var col: Color = Color("ffd34d") if i % 2 == 0 else Color("1e2430")
+		draw_line(Vector2(w * a, -h * a), Vector2(w * b, -h * b), col, 2.0)
+	# Suporte
+	draw_rect(Rect2(w - 3, -h, 3, h), wood.darkened(0.35))
 
 
 func _draw_sign() -> void:

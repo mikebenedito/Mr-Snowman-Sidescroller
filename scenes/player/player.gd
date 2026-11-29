@@ -15,6 +15,8 @@ signal ice_creams_changed(count: int)
 signal died
 ## Emitido quando o boneco leva dano (mordida, churrasqueira...).
 signal hurt
+## Emitido quando passa por um checkpoint novo.
+signal checkpoint_reached
 
 @export_group("Andar")
 @export var base_speed: float = 150.0          ## Velocidade normal andando (pixels/segundo).
@@ -34,6 +36,8 @@ signal hurt
 @export var slope_acceleration: float = 750.0   ## Força da ladeira puxando para baixo.
 @export var crouch_slope_multiplier: float = 1.8 ## Multiplicador ao segurar S na ladeira.
 @export var min_slope: float = 0.1               ## Inclinação mínima para contar como ladeira.
+@export var ramp_launch_multiplier: float = 1.5  ## Força do lançamento ao sair do topo de uma rampa subindo.
+@export var ramp_jump_bonus: float = 0.6         ## Quanto da força da rampa soma ao pulo (rampa + W = pulo gigante).
 
 @export_group("Pulo")
 @export var jump_velocity: float = -360.0      ## Força do pulo (negativo = para cima).
@@ -68,9 +72,17 @@ var controls_enabled: bool = true
 ## Onde o boneco renasce. Os checkpoints atualizam isso.
 var spawn_position: Vector2
 
+## Quantos sorvetes tinha ao passar no último checkpoint (o contador volta para isso ao morrer).
+var _ice_creams_at_checkpoint: int = 0
+
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _dash_timer: float = 0.0
+var _was_on_floor: bool = false
+## Velocidade para cima que a rampa daria agora (negativa = para cima; 0 fora de rampa).
+var _ramp_lift: float = 0.0
+## Lembra da rampa por um instante (na quina do topo o chão "parece" outro).
+var _ramp_memory: float = 0.0
 var _hurt_timer: float = 0.0
 var _invulnerable_timer: float = 0.0
 var _stand_height: float = 0.0
@@ -118,6 +130,7 @@ func _physics_process(delta: float) -> void:
 		_handle_jump()
 
 	move_and_slide()
+	_update_ramp_launch(delta)
 
 	if global_position.y > death_y:
 		die()
@@ -143,6 +156,13 @@ func give_dash_charge() -> void:
 func add_ice_cream() -> void:
 	ice_creams_collected += 1
 	ice_creams_changed.emit(ice_creams_collected)
+
+
+## Salva o checkpoint: onde renascer e quantos sorvetes tinha neste momento.
+func set_checkpoint(pos: Vector2) -> void:
+	spawn_position = pos
+	_ice_creams_at_checkpoint = ice_creams_collected
+	checkpoint_reached.emit()
 
 
 ## Dá velocidade extra por um tempo (ex.: sorvete de morango, gelo).
@@ -195,8 +215,13 @@ func respawn() -> void:
 	is_dashing = false
 	_hurt_timer = 0.0
 	_invulnerable_timer = 0.0
+	_ramp_lift = 0.0
 	_set_crouch(false)
 	melt.reset()
+	give_dash_charge() # Renasce com o dash carregado.
+	# Os sorvetes pegos depois do checkpoint voltam para o mapa, então saem do contador.
+	ice_creams_collected = _ice_creams_at_checkpoint
+	ice_creams_changed.emit(ice_creams_collected)
 	camera.reset_smoothing()
 
 
@@ -245,10 +270,15 @@ func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
 			# Acima da velocidade base: mantém o embalo e só perde devagar depois do tempo de boost.
 			velocity.x = move_toward(velocity.x, target, momentum_decay * delta)
 	elif not on_slope:
-		var friction: float = air_friction
-		if on_floor:
-			friction = crouch_friction if is_crouching else ground_friction
-		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
+		if is_crouching and on_floor and absf(velocity.x) > base_speed:
+			# Abaixado e rápido: desliza mantendo o embalo, igual a quem segura a direção.
+			if boost_timer <= 0.0:
+				velocity.x = move_toward(velocity.x, signf(velocity.x) * base_speed, momentum_decay * delta)
+		else:
+			var friction: float = air_friction
+			if on_floor:
+				friction = crouch_friction if is_crouching else ground_friction
+			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
 	velocity.x = clampf(velocity.x, -max_speed, max_speed)
 
@@ -266,10 +296,32 @@ func _apply_gravity(delta: float, on_floor: bool) -> void:
 
 func _handle_jump() -> void:
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
-		velocity.y = jump_velocity
+		# Pulando de uma rampa (ou logo depois de sair dela): pulo gigante.
+		velocity.y = jump_velocity + _ramp_lift * ramp_jump_bonus
+		_ramp_lift = 0.0
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
 		melt.spend(melt.jump_cost)
+
+
+## Rampa: subindo uma ladeira que termina num buraco, o boneco é lançado
+## para cima ao sair do topo (em vez de só cair).
+func _update_ramp_launch(delta: float) -> void:
+	var on_floor_now: bool = is_on_floor()
+	if on_floor_now:
+		var n: Vector2 = get_floor_normal()
+		var going_uphill: bool = absf(n.x) >= min_slope and n.y < -0.5 and signf(velocity.x) == -signf(n.x)
+		if going_uphill:
+			_ramp_lift = -absf(velocity.x) * absf(n.x / n.y)
+			_ramp_memory = 0.12
+		else:
+			_ramp_memory -= delta
+			if _ramp_memory <= 0.0:
+				_ramp_lift = 0.0
+	elif _was_on_floor and _ramp_lift < 0.0 and velocity.y >= 0.0 and not is_dashing:
+		# Acabou de sair do topo da rampa sem pular: lança.
+		velocity.y = _ramp_lift * ramp_launch_multiplier
+	_was_on_floor = on_floor_now
 
 
 func _start_dash(dir: int) -> void:

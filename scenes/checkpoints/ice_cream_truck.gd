@@ -30,7 +30,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if player == null or active:
 		return
 	active = true
-	player.spawn_position = global_position
+	player.set_checkpoint(global_position)
 	player.melt.reset()
 	player.give_dash_charge()
 	_show_text("CHECKPOINT")

@@ -65,6 +65,11 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Churrasqueira:** encostar tira **5% de vida + empurrão**.
 - **Obstáculos:** latas de lixo e caixas de correio bloqueiam (pular); **carros servem de plataforma**; **churrasqueira queima** (encostar derrete mais rápido). **Buracos = bueiros abertos/obras.**
 - **Tutorial:** cada trecho ensina uma mecânica (tabela em `docs/roteiro_fase1.md`), com **dicas de tecla na tela**.
+- **Ao renascer no checkpoint:** os **sorvetes voltam**, o boneco **renasce com dash** e o **cachorro volta a perseguir** (reaparece atrás do jogador, se o checkpoint estiver no trecho de perseguição dele).
+- **Fluidez:** obstáculos com espaço suficiente entre si; nada logo depois do fim de uma ladeira nem logo antes de um buraco.
+- **Rampas (kicker):** descida → rampa para cima → buraco grande. Sair da rampa lança o boneco para cima; **rampa + pulo = pulo gigante**.
+- **Vários caminhões de sorvete (checkpoints)** ao longo da fase; só o do meio tem os agentes da CIA.
+- **Falas:** ficam como estão por enquanto. No futuro, o usuário quer cutscenes em algumas partes.
 - **Morte:** cair em buraco ou derreter por completo → volta para o **último checkpoint**.
 - **Inimigos:** sim. Atrapalham o movimento e alguns têm ataques que aceleram o derretimento.
 - **Falas:** caixa de texto na parte de baixo da tela com **retrato** de quem fala; o jogo pausa e avança com Enter (ação `ui_accept`). Falas curtas durante a ação (ex.: CIA no caminhão) podem aparecer **sem pausar**, passando sozinhas.
@@ -102,7 +107,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 ## Arquivos principais
 
 - `scenes/main.tscn` — cena inicial; carrega a fase 1 (`street_level.tscn`).
-- `scenes/levels/street_level.tscn` + `.gd` — **Fase 1: A Rua (tutorial)**, ~14.400 px. O script controla a abertura (poça da Ms Snowman), a fala do primeiro sorvete e o final (ônibus sai, agentes chegam, ligação, tela final). Demais falas = `DialogueTrigger`s.
+- `scenes/levels/street_level.tscn` + `.gd` — **Fase 1: A Rua (tutorial)**, ~16.500 px, 4 caminhões de sorvete (o 3º com os agentes da CIA), 2 rampas, 3 buracos. O script controla a abertura (poça da Ms Snowman), a fala do primeiro sorvete e o final (ônibus sai, agentes chegam, ligação, tela final). Demais falas = `DialogueTrigger`s.
 - `scenes/levels/test_level.tscn` — fase de teste/debug das mecânicas (abrir e apertar F6).
 - **Autoloads:** `Settings` (`scripts/settings.gd`, idioma; padrão `"en"`) e `Dialogue` (`scenes/ui/dialogue_box.tscn`).
 - `scripts/dialogue_data.gd` — `DialogueData.LINES`: todas as conversas (`id` → lista de `[personagem, chave_texto]`). Uso: `await Dialogue.play("id", pausar)`.
@@ -118,7 +123,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/collectibles/ice_cream_visual.gd` — `IceCreamVisual`: desenho provisório do sorvete (usado também no HUD).
 - `scenes/ui/hud.tscn` + `hud.gd` — HUD: termômetro (`thermometer.gd`), indicador de dash (`dash_indicator.gd`, floco de neve), contador de sorvetes. Acha o Player pelo grupo `"player"`.
 - `scripts/hazard.gd` — `Hazard` (Area2D): machuca o boneco ao encostar (`damage`, `knockback`), repete quando a invulnerabilidade acaba. Usado na mordida e na churrasqueira.
-- `scenes/enemies/dog.tscn` + `dog.gd` — `Dog`: espera → persegue quando o Player passa do `start_marker` → para no `stop_marker` (cerca) latindo. Pula obstáculos/buracos com 2 RayCasts. Volta ao início quando o Player morre.
+- `scenes/enemies/dog.tscn` + `dog.gd` — `Dog`: espera → persegue quando o Player passa do `start_marker` → para no `stop_marker` (cerca) latindo. Pula obstáculos/buracos com 2 RayCasts. Quando o Player morre ou o cachorro cai num buraco, reaparece atrás do Player (ver "Derretimento e sorvetes").
 - `scenes/obstacles/` — `obstacle.gd` (`Obstacle`, desenha pelo `kind`) + cenas `trash_can`, `mailbox`, `car` (plataforma), `grill` (com `Hazard` "Heat"). `fence.gd` = cerca visual usada como `stop_marker` do cachorro.
 - `scenes/checkpoints/ice_cream_truck.tscn` + `.gd` — `IceCreamTruck`: checkpoint (salva `spawn_position`, enche vida, dá dash). Luz verde quando ativo.
 - Player tem `take_hit(dano, from_x, knockback)` + invulnerabilidade piscando; sinal `hurt`.
@@ -131,13 +136,21 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Abaixar (S) no plano:** o boneco fica baixo (colisão menor) e desliza até parar, sem acelerar.
 - **Pulo:** segurar W = pulo completo (~68 px); toque rápido = pulo baixo (~32 px). Tem *coyote time* e *jump buffer*.
 - **Dash:** 420 px/s por 0,16 s, sem gravidade. Só com carga de sorvete (máx. 1).
+- **Abaixado (S) rápido no plano:** desliza mantendo o embalo (não freia).
+- **Rampa:** subindo uma ladeira que termina num buraco, ao sair do topo o boneco é lançado (`ramp_launch_multiplier`). Pular na rampa soma a força dela ao pulo (`ramp_jump_bonus`) = pulo gigante. A rampa é "lembrada" por 0,12 s (na quina do topo o chão parece outro).
+
+### Regras de level design (fase 1)
+- Depois do fim de uma ladeira: ≥ ~400 px livres. Antes de buraco: ≥ ~300 px livres. Obstáculos com ≥ ~300 px entre si.
+- Rampa (kicker): descida 400×200 → plano 150 → rampa 90×45 → buraco de ~300–320 px → pouso ~20 px abaixo da base. Só passa com **rampa + pulo** (só a rampa não basta). Prop `RAMP` com `z_index = 1` para aparecer na frente do chão.
+- Teste automático com "robô" (segura D, pula obstáculos/buracos/rampas): completa a fase em ~56 s de jogo, sem travar.
 
 ### Derretimento e sorvetes (Fases 2–3) — valores iniciais
 - Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 3%.
 - Chocolate: +20% de vida. Morango: +12% de vida + boost de +150 de velocidade por 2 s.
 - Todo sorvete dá 1 carga de dash (não acumula).
 - Boneco encolhe até 60% do tamanho (visual). Termômetro: azul (cheio) → amarelo → vermelho, pisca abaixo de 25%.
-- Morrer (derreter ou cair) → renasce em `spawn_position` com vida cheia. Sorvetes já pegos não voltam.
+- Morrer (derreter ou cair) → renasce em `spawn_position` com vida cheia **e dash carregado**. Voltam **só os sorvetes pegos depois do último checkpoint** (os de antes ficam garantidos), e o **contador de sorvetes volta ao valor que tinha no checkpoint** (`Player.set_checkpoint()` salva posição + contagem e emite `checkpoint_reached`). Assim o total nunca passa do número de sorvetes do mapa (fase 1: 16 = 13 chocolate + 3 morango).
+- Cachorro ao renascer: checkpoint antes do início da perseguição → espera de novo; dentro do trecho → reaparece 280 px atrás e corre depois de 1,2 s; depois da cerca → some. Se o cachorro cair num buraco, reaparece atrás do jogador.
 
 ## Plano em fases
 
@@ -159,11 +172,8 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 (Decisões que ainda precisam ser tomadas com o usuário. Ao serem respondidas, mover para "Decisões tomadas".)
 
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
-- Revisão das falas (rascunho do Claude em `localization/text.csv`). A "pessoa" do roteiro virou um **carteiro** (proposta, a confirmar).
-- Morrer antes do caminhão da CIA volta para o começo da fase (é o único checkpoint). Colocar outro checkpoint antes da 2ª perseguição?
 - Quanto cada sorvete cura e quanto dura o boost do morango? (ajustar jogando)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
-- Lore do jogo (o usuário vai mandar).
 
 ## Decisões tomadas
 
@@ -194,5 +204,8 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-28** — Dash: 3% de vida, precisa de carga dada por sorvete (máx. 1). Indicador de dash no HUD.
 - **2026-11-28** — Cachorro para num ponto fixo (cerca). Mordida = ~10% + empurrão + invulnerável 1 s. Checkpoint = salva + cura tudo + dash. Churrasqueira = 5% + empurrão.
 - **2026-11-29** — Falas em caixa embaixo + retrato (pausa). Claude rascunha os textos. Inglês principal + português, escolha no menu. Fase 1 com 3–4 min.
+- **2026-11-29** — Falas aprovadas por enquanto (carteiro, agentes Jones/Brown). Cutscenes ficam para o futuro.
+- **2026-11-29** — Renascer: sorvetes voltam, nasce com dash, cachorro volta a perseguir. Mais espaço entre obstáculos. Rampas com buraco grande. Mais caminhões de sorvete.
+- **2026-11-29** — Bug corrigido: contador de sorvetes passava do total ao morrer. Agora volta ao valor do checkpoint e só voltam os sorvetes pegos depois dele.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

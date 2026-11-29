@@ -5,6 +5,8 @@ extends Area2D
 ## - Chocolate: cura.
 ## - Morango: cura um pouco menos e dá boost de velocidade.
 ## Qualquer sorvete dá a carga do dash (máximo 1).
+## Quando o Mr Snowman morre, voltam os sorvetes pegos DEPOIS do último checkpoint
+## (os de antes ficam "garantidos").
 
 @export var flavor: IceCreamVisual.Flavor = IceCreamVisual.Flavor.CHOCOLATE:
 	set(value):
@@ -17,6 +19,9 @@ extends Area2D
 @export var strawberry_boost_duration: float = 2.0 ## Segundos de boost do morango.
 
 var _collected: bool = false
+## Pego depois do último checkpoint? (Só esses voltam quando o boneco morre.)
+var _since_checkpoint: bool = false
+var _tween: Tween
 
 
 func _ready() -> void:
@@ -24,6 +29,18 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	body_entered.connect(_on_body_entered)
+	_connect_player.call_deferred()
+
+
+func _connect_player() -> void:
+	var player: Player = get_tree().get_first_node_in_group("player") as Player
+	if player:
+		player.died.connect(restore)
+		player.checkpoint_reached.connect(_on_checkpoint_reached)
+
+
+func _on_checkpoint_reached() -> void:
+	_since_checkpoint = false
 
 
 func _apply_flavor() -> void:
@@ -32,11 +49,25 @@ func _apply_flavor() -> void:
 		visual.flavor = flavor
 
 
+## Faz o sorvete voltar (depois que o Mr Snowman morre).
+func restore() -> void:
+	if not _collected or not _since_checkpoint:
+		return
+	if _tween:
+		_tween.kill()
+	_collected = false
+	visible = true
+	scale = Vector2.ONE
+	modulate.a = 1.0
+	set_deferred("monitoring", true)
+
+
 func _on_body_entered(body: Node2D) -> void:
 	var player: Player = body as Player
 	if _collected or player == null:
 		return
 	_collected = true
+	_since_checkpoint = true
 	set_deferred("monitoring", false)
 
 	if flavor == IceCreamVisual.Flavor.STRAWBERRY:
@@ -47,8 +78,8 @@ func _on_body_entered(body: Node2D) -> void:
 	player.give_dash_charge()
 	player.add_ice_cream()
 
-	# Animação de "pop" e some.
-	var tween: Tween = create_tween().set_parallel()
-	tween.tween_property(self, "scale", Vector2(1.8, 1.8), 0.2)
-	tween.tween_property(self, "modulate:a", 0.0, 0.2)
-	tween.chain().tween_callback(queue_free)
+	# Animação de "pop" e some (fica escondido até o Mr Snowman morrer).
+	_tween = create_tween().set_parallel()
+	_tween.tween_property(self, "scale", Vector2(1.8, 1.8), 0.2)
+	_tween.tween_property(self, "modulate:a", 0.0, 0.2)
+	_tween.chain().tween_callback(hide)

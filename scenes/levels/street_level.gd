@@ -4,7 +4,7 @@ extends Node2D
 ## final (ônibus vai embora e os agentes da CIA ligam para o chefe).
 ## As outras conversas são DialogueTriggers espalhados pela fase.
 
-const DEATH_Y := 1600.0
+const DEATH_Y := 1700.0
 
 var _ending: bool = false
 var _first_ice_cream_done: bool = false
@@ -19,8 +19,8 @@ var _first_ice_cream_done: bool = false
 func _ready() -> void:
 	player.death_y = DEATH_Y
 	player.camera.limit_left = 0
-	player.camera.limit_right = 14420
-	player.camera.limit_bottom = 1400
+	player.camera.limit_right = 16520
+	player.camera.limit_bottom = 1450
 	for dog: Dog in [$Dog1, $Dog2]:
 		dog.death_y = DEATH_Y
 	player.ice_creams_changed.connect(_on_ice_creams_changed)
