@@ -1,0 +1,18 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+
+# Exportações
+export/
+builds/
+*.exe
+*.pck
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Claude Code (configurações locais)
+.claude/settings.local.json
