@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/levels/test_level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/terrain.gd" id="2_terrain"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/collectibles/ice_cream.tscn" id="4_icecream"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("1_level")
@@ -56,15 +58,39 @@ script = ExtResource("2_terrain")
 one_way_collision = true
 polygon = PackedVector2Array(0, 0, 60, 0, 60, 8, 0, 8)
 
+[node name="IceCreams" type="Node2D" parent="."]
+
+[node name="Chocolate1" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(220, 186)
+
+[node name="Strawberry1" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(560, 246)
+flavor = 1
+
+[node name="Chocolate2" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(995, 111)
+
+[node name="Strawberry2" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(1400, 316)
+flavor = 1
+
+[node name="Chocolate3" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(1850, 126)
+
+[node name="Chocolate4" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(2300, 386)
+
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(0, 198)
+
+[node name="HUD" parent="." instance=ExtResource("5_hud")]
 
 [node name="DebugLayer" type="CanvasLayer" parent="."]
 
 [node name="DebugLabel" type="Label" parent="DebugLayer"]
-offset_left = 6.0
+offset_left = 380.0
 offset_top = 4.0
-offset_right = 200.0
-offset_bottom = 60.0
+offset_right = 476.0
+offset_bottom = 70.0
 theme_override_font_sizes/font_size = 10
 text = "debug"

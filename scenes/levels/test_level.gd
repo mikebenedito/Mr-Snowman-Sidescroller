@@ -1,6 +1,6 @@
 extends Node2D
-## Fase de teste do movimento (Fase 1 de desenvolvimento).
-## Mostra no canto da tela um painel de debug para ajudar a ajustar os números.
+## Fase de teste das mecânicas (movimento, derretimento, sorvetes).
+## Mostra no canto direito um painel de debug para ajudar a ajustar os números.
 
 @onready var player: Player = $Player
 @onready var debug_label: Label = $DebugLayer/DebugLabel
@@ -13,7 +13,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	debug_label.text = "velocidade: %d\nembalo: %.1fs\ndash: %s" % [
+	debug_label.text = "vida: %.1f%%\nvelocidade: %d\nembalo: %.1fs\ndash: %s" % [
+		player.melt.health,
 		int(absf(player.velocity.x)),
 		player.boost_timer,
 		"pronto" if player.can_dash() else "--",

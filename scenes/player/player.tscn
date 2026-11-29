@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scenes/player/snowman_visual.gd" id="2_visual"]
 [ext_resource type="Script" path="res://scenes/player/dash_trail.gd" id="3_trail"]
+[ext_resource type="Script" path="res://scenes/player/melt.gd" id="4_melt"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
 radius = 7.0
@@ -19,6 +20,9 @@ shape = SubResource("CapsuleShape2D_body")
 
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("2_visual")
+
+[node name="Melt" type="Node" parent="."]
+script = ExtResource("4_melt")
 
 [node name="DashTrail" type="Node" parent="."]
 script = ExtResource("3_trail")

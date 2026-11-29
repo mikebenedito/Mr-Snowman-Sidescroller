@@ -49,13 +49,18 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
   - passar por certos terrenos (ex.: água congelada);
   - coletar sorvetes de certos sabores.
   - O jogador precisa **se manter em movimento** para não perder a velocidade acumulada.
-- **Dash:** o boneco pode dar dash, mas **cada dash custa um pouco de vida (derrete)**.
-- **Derretimento (= vida):** diminui com o tempo. Ataques de inimigos fazem derreter mais rápido. O efeito de derreter é **só visual** (não altera física/velocidade).
+- **Dash:** custa **3% de vida** e **só pode ser usado depois de pegar um sorvete**. Cada sorvete dá **1 carga de dash** (máximo 1, não acumula). Usou o dash → precisa pegar outro sorvete. Um **indicador no HUD** mostra se o dash está disponível.
+- **Derretimento (= vida):** diminui sempre. **Parado, derrete por completo em 60 s.** **Toda ação gasta um pouquinho a mais** (andar/deslizar, pular, dash), então o jogador precisa pegar sorvetes constantemente. Ataques de inimigos fazem derreter mais rápido.
+  - O efeito de derreter é **só visual** (não altera física/velocidade): o **boneco encolhe** conforme perde vida.
+  - **HUD: termômetro** mostra a vida. Visual a ajustar depois.
 - **Sorvetes (coletáveis):**
   - **Chocolate** — cura (reverte parte do derretimento).
   - **Morango** — cura e dá **boost de velocidade**.
 - **Checkpoint:** **caminhão de sorvete**.
 - **Cachorros (fase 1):** **perseguem** o Mr Snowman e **mordem**, fazendo ele **derreter** (perder vida). **Não dá para vencer o cachorro, só fugir.**
+- **Cachorro:** um pouco **mais rápido que a velocidade base** — para despistar, o jogador precisa de embalo (ladeira, dash, morango).
+- **Obstáculos:** latas de lixo e caixas de correio bloqueiam (pular); **carros servem de plataforma**; **churrasqueira queima** (encostar derrete mais rápido). **Buracos = bueiros abertos/obras.**
+- **Tutorial:** cada trecho ensina uma mecânica (tabela em `docs/roteiro_fase1.md`), com **dicas de tecla na tela**.
 - **Morte:** cair em buraco ou derreter por completo → volta para o **último checkpoint**.
 - **Inimigos:** sim. Atrapalham o movimento e alguns têm ataques que aceleram o derretimento.
 - **Plataforma:** PC, teclado (controle pode vir depois — ver regra do Input Map).
@@ -91,6 +96,10 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/player/player.tscn` + `player.gd` — o Mr Snowman (CharacterBody2D). **Todos os números de ajuste do movimento são `@export`** no topo do `player.gd` (editáveis no Inspetor). API para as próximas fases: `apply_speed_boost(extra, duração)`, `respawn()`, `spawn_position`, sinal `dashed`.
 - `scenes/player/snowman_visual.gd` — desenho provisório do boneco (substituir por sprite na Fase 6). Propriedade `flat_color` desenha o boneco como silhueta de uma cor (usada pelo rastro).
 - `scenes/player/dash_trail.gd` — `DashTrail` (nó filho do Player): rastro de "fantasmas" coloridos durante o dash, estilo Celeste. Cores, intervalo e duração são `@export`. **Quando o sprite pixel art chegar, adaptar o rastro para copiar o sprite.**
+- `scenes/player/melt.gd` — `Melt` (nó filho do Player): vida/derretimento. `spend()`, `heal()`, `reset()`, `ratio()`, sinais `health_changed` e `melted`. Custos são `@export`.
+- `scenes/collectibles/ice_cream.tscn` + `ice_cream.gd` — `IceCream` (Area2D): sorvete coletável; `flavor` escolhe chocolate/morango. Valores de cura/boost são `@export`.
+- `scenes/collectibles/ice_cream_visual.gd` — `IceCreamVisual`: desenho provisório do sorvete (usado também no HUD).
+- `scenes/ui/hud.tscn` + `hud.gd` — HUD: termômetro (`thermometer.gd`), indicador de dash (`dash_indicator.gd`, floco de neve), contador de sorvetes. Acha o Player pelo grupo `"player"`.
 - `scripts/terrain.gd` — `Terrain`: chão/plataforma que se desenha a partir do `CollisionPolygon2D` filho.
 - `scenes/levels/test_level.tscn` — fase de teste do movimento, com painel de debug (velocidade, embalo, dash).
 
@@ -99,7 +108,14 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Ladeira:** puxa o boneco para baixo mesmo sem input; segurar **S** multiplica a força (desce mais rápido).
 - **Abaixar (S) no plano:** o boneco fica baixo (colisão menor) e desliza até parar, sem acelerar.
 - **Pulo:** segurar W = pulo completo (~68 px); toque rápido = pulo baixo (~32 px). Tem *coyote time* e *jump buffer*.
-- **Dash:** 420 px/s por 0,16 s, sem gravidade; 1 no ar por pulo; recarga de 0,35 s.
+- **Dash:** 420 px/s por 0,16 s, sem gravidade. Só com carga de sorvete (máx. 1).
+
+### Derretimento e sorvetes (Fases 2–3) — valores iniciais
+- Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 3%.
+- Chocolate: +20% de vida. Morango: +12% de vida + boost de +150 de velocidade por 2 s.
+- Todo sorvete dá 1 carga de dash (não acumula).
+- Boneco encolhe até 60% do tamanho (visual). Termômetro: azul (cheio) → amarelo → vermelho, pisca abaixo de 25%.
+- Morrer (derreter ou cair) → renasce em `spawn_position` com vida cheia. Sorvetes já pegos não voltam.
 
 ## Plano em fases
 
@@ -108,9 +124,9 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 | # | Fase | Objetivo | Status |
 |---|------|----------|--------|
 | 0 | Fundação | Criar o projeto Godot, estrutura de pastas, resolução da tela, mapeamento de controles | ✅ |
-| 1 | Movimento | Boneco de neve deslizando (com inércia/embalo), pulo, gravidade, rampas, câmera seguindo. Formas simples no lugar da arte | 🟨 (feito e testado por simulação; falta o usuário jogar e ajustar) |
-| 2 | Derretimento | Barra de "gelo/vida" que cai com o tempo; o boneco encolhe visualmente; morte ao derreter por completo e reinício | ⬜ |
-| 3 | Sorvetes | Coletáveis que recuperam a vida; HUD mostrando vida e sorvetes coletados | ⬜ |
+| 1 | Movimento | Boneco de neve deslizando (com inércia/embalo), pulo, gravidade, rampas, câmera seguindo. Formas simples no lugar da arte | ✅ |
+| 2 | Derretimento | Barra de "gelo/vida" que cai com o tempo; o boneco encolhe visualmente; morte ao derreter por completo e reinício | ✅ |
+| 3 | Sorvetes | Coletáveis que recuperam a vida; HUD mostrando vida e sorvetes coletados | ✅ |
 | 4 | Fase jogável | Uma fase completa: tilemap, obstáculos/perigos, checkpoint e linha de chegada | ⬜ |
 | 5 | Loop do jogo | Menu inicial, pausa, tela de game over e de vitória, várias fases | ⬜ |
 | 6 | Arte e som | Sprites/animações, cenário, efeitos sonoros e música | ⬜ |
@@ -121,7 +137,6 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 (Decisões que ainda precisam ser tomadas com o usuário. Ao serem respondidas, mover para "Decisões tomadas".)
 
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
-- Sugestões do Claude ainda sem resposta: cachorro um pouco mais rápido que a velocidade base (precisa de embalo para despistar); churrasqueira queima (derrete mais ao encostar); carros servem de plataforma; buracos = bueiros/obras; dicas de tecla na tela; cada trecho do tutorial ensina uma mecânica (ver tabela em `docs/roteiro_fase1.md`).
 - Quanto cada sorvete cura e quanto dura o boost do morango? (ajustar jogando)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
 - Lore do jogo (o usuário vai mandar).
@@ -150,5 +165,8 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-28** — Roteiro da fase 1 definido pelo usuário (`docs/roteiro_fase1.md`). Obstáculos: lixo, carros, caixas de correio, churrasqueiras; buracos mortais.
 - **2026-11-28** — Ordem de trabalho: commit Fase 1 → Derretimento (Fase 2) → Sorvetes (Fase 3) → cachorro/obstáculos/buracos → montar a fase da rua com o roteiro, falas e cenas.
 - **2026-11-28** — Cachorro não pode ser vencido, só despistado. Morte (buraco ou derreter) volta ao último checkpoint.
+- **2026-11-28** — Sugestões aprovadas (provisório): cachorro mais rápido que a base, churrasqueira queima, carros = plataforma, buracos = bueiros/obras, dicas de tecla, uma mecânica por trecho.
+- **2026-11-28** — Derretimento: 60 s parado até derreter; toda ação gasta um pouco a mais. Termômetro no HUD + boneco encolhe.
+- **2026-11-28** — Dash: 3% de vida, precisa de carga dada por sorvete (máx. 1). Indicador de dash no HUD.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

@@ -1,0 +1,40 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scenes/ui/thermometer.gd" id="2_thermo"]
+[ext_resource type="Script" path="res://scenes/ui/dash_indicator.gd" id="3_dash"]
+[ext_resource type="Script" path="res://scenes/collectibles/ice_cream_visual.gd" id="4_icecream"]
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Thermometer" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 24.0
+offset_bottom = 80.0
+script = ExtResource("2_thermo")
+
+[node name="DashIndicator" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 28.0
+offset_top = 8.0
+offset_right = 48.0
+offset_bottom = 28.0
+script = ExtResource("3_dash")
+
+[node name="IceCreamIcon" type="Node2D" parent="."]
+position = Vector2(36, 46)
+script = ExtResource("4_icecream")
+bob = false
+
+[node name="IceCreamLabel" type="Label" parent="."]
+offset_left = 44.0
+offset_top = 36.0
+offset_right = 84.0
+offset_bottom = 52.0
+theme_override_font_sizes/font_size = 10
+text = "x0"

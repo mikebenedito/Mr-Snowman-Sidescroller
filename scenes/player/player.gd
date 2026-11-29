@@ -3,9 +3,16 @@ extends CharacterBody2D
 ## Mr Snowman: andar com embalo, ladeiras, pulo, abaixar e dash.
 ## Todos os números de ajuste estão nos @export abaixo. Dá para mexer neles
 ## pelo Inspetor do Godot (selecione o nó Player) sem tocar no código.
+## A vida/derretimento fica no nó filho "Melt" (melt.gd).
 
-## Emitido quando o dash começa (na Fase 2 vai custar vida).
+## Emitido quando o dash começa.
 signal dashed
+## Emitido quando o boneco ganha ou gasta a carga de dash.
+signal dash_charge_changed(has_charge: bool)
+## Emitido quando o número de sorvetes coletados muda.
+signal ice_creams_changed(count: int)
+## Emitido quando o boneco morre (derreteu ou caiu num buraco).
+signal died
 
 @export_group("Andar")
 @export var base_speed: float = 150.0          ## Velocidade normal andando (pixels/segundo).
@@ -38,36 +45,40 @@ signal dashed
 @export_group("Dash")
 @export var dash_speed: float = 420.0
 @export var dash_duration: float = 0.16
-@export var dash_cooldown: float = 0.35
-@export var air_dashes: int = 1 ## Quantos dashes no ar por pulo.
+@export var start_with_dash_charge: bool = false ## Começa a fase com o dash carregado?
 
 @export_group("Outros")
-@export var death_y: float = 1200.0 ## Se cair abaixo disso, volta para o ponto de início.
+@export var death_y: float = 1200.0 ## Se cair abaixo disso, morre (buraco).
+@export var min_visual_scale: float = 0.6 ## Tamanho do boneco quase derretido (1 = normal).
 
 var facing: int = 1
 var boost_timer: float = 0.0
 var is_crouching: bool = false
 var is_dashing: bool = false
+var has_dash_charge: bool = false
+var ice_creams_collected: int = 0
+## Onde o boneco renasce. Os checkpoints atualizam isso.
 var spawn_position: Vector2
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _dash_timer: float = 0.0
-var _dash_cooldown_timer: float = 0.0
-var _air_dashes_left: int = 0
 var _stand_height: float = 0.0
 var _crouch_height: float = 16.0
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var visual: Node2D = $Visual
 @onready var camera: Camera2D = $Camera2D
+@onready var melt: Melt = $Melt
 
 
 func _ready() -> void:
+	add_to_group("player")
 	spawn_position = global_position
 	collision_shape.shape = collision_shape.shape.duplicate()
 	_stand_height = (collision_shape.shape as CapsuleShape2D).height
-	_air_dashes_left = air_dashes
+	has_dash_charge = start_with_dash_charge
+	melt.melted.connect(die)
 
 
 func _physics_process(delta: float) -> void:
@@ -78,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	if input_dir != 0:
 		facing = input_dir
 
-	# Dash: Espaço + A ou D. Espaço sozinho não faz nada.
+	# Dash: Espaço + A ou D. Espaço sozinho não faz nada. Precisa de carga (sorvete).
 	if Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash():
 		_start_dash(input_dir)
 
@@ -93,18 +104,29 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if global_position.y > death_y:
-		respawn()
+		die()
 
 	_update_camera(delta)
 	_update_visual(delta)
 
 
-# --- API pública (usada por sorvetes, checkpoints etc. nas próximas fases) ---
+# --- API pública (usada por sorvetes, inimigos, checkpoints etc.) ---
 
 func can_dash() -> bool:
-	if is_dashing or _dash_cooldown_timer > 0.0:
-		return false
-	return is_on_floor() or _air_dashes_left > 0
+	return has_dash_charge and not is_dashing
+
+
+## Dá a carga de dash (máximo 1, não acumula).
+func give_dash_charge() -> void:
+	if has_dash_charge:
+		return
+	has_dash_charge = true
+	dash_charge_changed.emit(true)
+
+
+func add_ice_cream() -> void:
+	ice_creams_collected += 1
+	ice_creams_changed.emit(ice_creams_collected)
 
 
 ## Dá velocidade extra por um tempo (ex.: sorvete de morango, gelo).
@@ -114,12 +136,19 @@ func apply_speed_boost(extra_speed: float, duration: float) -> void:
 	boost_timer = maxf(boost_timer, duration)
 
 
+## Morreu (derreteu ou caiu): volta para o último checkpoint com a vida cheia.
+func die() -> void:
+	died.emit()
+	respawn()
+
+
 func respawn() -> void:
 	global_position = spawn_position
 	velocity = Vector2.ZERO
 	boost_timer = 0.0
 	is_dashing = false
 	_set_crouch(false)
+	melt.reset()
 	camera.reset_smoothing()
 
 
@@ -128,7 +157,6 @@ func respawn() -> void:
 func _update_timers(delta: float, on_floor: bool) -> void:
 	if on_floor:
 		_coyote_timer = coyote_time
-		_air_dashes_left = air_dashes
 	else:
 		_coyote_timer = maxf(_coyote_timer - delta, 0.0)
 
@@ -136,7 +164,6 @@ func _update_timers(delta: float, on_floor: bool) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer_timer = jump_buffer_time
 
-	_dash_cooldown_timer = maxf(_dash_cooldown_timer - delta, 0.0)
 	boost_timer = maxf(boost_timer - delta, 0.0)
 
 
@@ -192,17 +219,19 @@ func _handle_jump() -> void:
 		velocity.y = jump_velocity
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
+		melt.spend(melt.jump_cost)
 
 
 func _start_dash(dir: int) -> void:
 	is_dashing = true
 	_dash_timer = dash_duration
-	if not is_on_floor():
-		_air_dashes_left -= 1
+	has_dash_charge = false
+	dash_charge_changed.emit(false)
 	var speed: float = dash_speed
 	if int(signf(velocity.x)) == dir:
 		speed = maxf(speed, absf(velocity.x))
 	velocity = Vector2(dir * minf(speed, max_speed), 0.0)
+	melt.spend(melt.dash_cost)
 	dashed.emit()
 
 
@@ -211,7 +240,6 @@ func _process_dash(delta: float) -> void:
 	velocity.y = 0.0
 	if _dash_timer <= 0.0 or is_on_wall():
 		is_dashing = false
-		_dash_cooldown_timer = dash_cooldown
 		boost_timer = momentum_hold_time
 
 
@@ -251,7 +279,9 @@ func _update_visual(delta: float) -> void:
 		sy = 0.8
 	elif is_crouching:
 		sy = 0.6
-	visual.scale = Vector2(facing * sx, sy)
+	# Encolhe conforme derrete (só visual, a colisão não muda).
+	var size: float = lerpf(min_visual_scale, 1.0, melt.ratio())
+	visual.scale = Vector2(facing * sx, sy) * size
 
 	# Inclina o boneco junto com a ladeira.
 	var target_rot: float = 0.0
