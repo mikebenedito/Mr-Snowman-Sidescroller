@@ -63,6 +63,8 @@ var is_crouching: bool = false
 var is_dashing: bool = false
 var has_dash_charge: bool = false
 var ice_creams_collected: int = 0
+## false durante cenas (cutscenes): o jogador não controla o boneco.
+var controls_enabled: bool = true
 ## Onde o boneco renasce. Os checkpoints atualizam isso.
 var spawn_position: Vector2
 
@@ -90,7 +92,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var input_dir: int = int(signf(Input.get_axis("move_left", "move_right")))
+	var input_dir: int = 0
+	if controls_enabled:
+		input_dir = int(signf(Input.get_axis("move_left", "move_right")))
 	var on_floor: bool = is_on_floor()
 
 	_update_timers(delta, on_floor)
@@ -98,7 +102,7 @@ func _physics_process(delta: float) -> void:
 		facing = input_dir
 
 	# Dash: Espaço + A ou D. Espaço sozinho não faz nada. Precisa de carga (sorvete).
-	if Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash() and _hurt_timer <= 0.0:
+	if controls_enabled and Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash() and _hurt_timer <= 0.0:
 		_start_dash(input_dir)
 
 	if is_dashing:
@@ -169,6 +173,15 @@ func is_invulnerable() -> bool:
 	return _invulnerable_timer > 0.0
 
 
+## Liga/desliga o modo cena: sem controle do jogador e sem derreter.
+func set_cutscene_mode(on: bool) -> void:
+	controls_enabled = not on
+	melt.frozen = on
+	if on:
+		is_dashing = false
+		_jump_buffer_timer = 0.0
+
+
 ## Morreu (derreteu ou caiu): volta para o último checkpoint com a vida cheia.
 func die() -> void:
 	died.emit()
@@ -196,7 +209,7 @@ func _update_timers(delta: float, on_floor: bool) -> void:
 		_coyote_timer = maxf(_coyote_timer - delta, 0.0)
 
 	_jump_buffer_timer = maxf(_jump_buffer_timer - delta, 0.0)
-	if Input.is_action_just_pressed("jump"):
+	if controls_enabled and Input.is_action_just_pressed("jump"):
 		_jump_buffer_timer = jump_buffer_time
 
 	boost_timer = maxf(boost_timer - delta, 0.0)
@@ -281,7 +294,7 @@ func _process_dash(delta: float) -> void:
 
 
 func _update_crouch(on_floor: bool) -> void:
-	var wants_crouch: bool = Input.is_action_pressed("crouch") and on_floor
+	var wants_crouch: bool = controls_enabled and Input.is_action_pressed("crouch") and on_floor
 	if wants_crouch == is_crouching:
 		return
 	if wants_crouch:

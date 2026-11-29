@@ -1,0 +1,42 @@
+keys,en,pt_BR
+SPEAKER_MR_SNOWMAN,Mr. Snowman,Mr. Snowman
+SPEAKER_DOG,Neighbor's Dog,Cachorro do Vizinho
+SPEAKER_MAILMAN,Mailman,Carteiro
+SPEAKER_AGENT_JONES,Agent Jones,Agente Jones
+SPEAKER_AGENT_BROWN,Agent Brown,Agente Brown
+SPEAKER_DRIVER,Bus Driver,Motorista
+INTRO_1,"Ms. Snowman... the sun took you this morning.","Ms. Snowman... o sol te levou hoje de manhã."
+INTRO_2,"But you said we'd meet again at the North Pole.","Mas você disse que a gente ia se ver no Polo Norte."
+INTRO_3,"Then that's where I'm going. Wait for me, my love!","Então é pra lá que eu vou. Me espera, meu amor!"
+MELT_1,"Huh? I'm... dripping?! I'm melting too!","Ué? Eu tô... pingando?! Eu também tô derretendo!"
+MELT_2,"I need something cold. Really cold!","Preciso de algo gelado. Bem gelado!"
+ICECREAM_1,"Chocolate ice cream! I feel... firmer!","Sorvete de chocolate! Tô me sentindo... mais firme!"
+ICECREAM_2,"As long as I keep eating ice cream, I won't melt!","Enquanto eu comer sorvete, não derreto!"
+DOG1_1,WOOF! WOOF!,AU! AU!
+DOG1_2,"Oh no, the neighbor's dog! He LOVES chewing on carrots!","Ah não, o cachorro do vizinho! Ele AMA morder cenoura!"
+DOG1_3,"And my nose is a carrot! RUN!","E o meu nariz é uma cenoura! CORRE!"
+MAILMAN_1,"Excuse me! Which way is the North Pole?","Com licença! Pra que lado fica o Polo Norte?"
+MAILMAN_2,"A talking snowman?! Uh... the North Pole is REALLY far. You'll need a plane.","Um boneco de neve falante?! Hã... o Polo Norte é MUITO longe. Você vai precisar de um avião."
+MAILMAN_3,"The airport is far too. Take the airport bus: just follow the signs down this street.","O aeroporto também é longe. Pega o ônibus do aeroporto: é só seguir as placas descendo essa rua."
+MAILMAN_4,"Thank you! North Pole, here I come!","Obrigado! Polo Norte, lá vou eu!"
+MAILMAN_5,WOOF!,AU!
+MAILMAN_6,"Oh no, he's back!","Ah não, ele voltou!"
+CIA_1,"Hey... is that a snowman running down the street?","Ei... aquilo é um boneco de neve correndo na rua?"
+CIA_2,"In spring? ...Interesting.","Na primavera? ...Interessante."
+BUS_1,"Airport bus! All aboard!","Ônibus do aeroporto! Todos a bordo!"
+BUS_2,"I made it! North Pole, here I come!","Consegui! Polo Norte, me aguarde!"
+END_1,"Boss? It's Jones. We found something... unusual.","Chefe? É o Jones. Encontramos algo... incomum."
+END_2,"A walking, talking snowman. Headed for the airport.","Um boneco de neve que anda e fala. Indo pro aeroporto."
+END_3,"...Yes, sir. Area 51 will want to see this.","...Sim, senhor. A Área 51 vai querer ver isso."
+HINT_MOVE,A / D — Walk,A / D — Andar
+HINT_JUMP,W — Jump (hold to jump higher),W — Pular (segure para pular mais alto)
+HINT_SLOPE,Hold S on slopes to slide faster,Segure S nas ladeiras para deslizar mais rápido
+HINT_DASH,SPACE + A / D — Dash (needs an ice cream),ESPAÇO + A / D — Dash (precisa de um sorvete)
+HINT_STRAWBERRY,Strawberry ice cream = speed boost!,Sorvete de morango = boost de velocidade!
+HINT_KEEP_MOVING,Keep moving to keep your speed!,Continue se movendo para manter a velocidade!
+SIGN_BUS,AIRPORT BUS →,ÔNIBUS AEROPORTO →
+LEVEL_COMPLETE,LEVEL COMPLETE!,FASE COMPLETA!
+TO_BE_CONTINUED,To be continued...,Continua...
+PRESS_ENTER_RESTART,Press ENTER to play again,Aperte ENTER para jogar de novo
+CHECKPOINT,CHECKPOINT!,CHECKPOINT!
+BARK,WOOF WOOF!,AU AU!

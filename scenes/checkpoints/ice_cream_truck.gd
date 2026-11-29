@@ -33,7 +33,7 @@ func _on_body_entered(body: Node2D) -> void:
 	player.spawn_position = global_position
 	player.melt.reset()
 	player.give_dash_charge()
-	_show_text("CHECKPOINT!")
+	_show_text("CHECKPOINT")
 
 
 func _show_text(text: String) -> void:

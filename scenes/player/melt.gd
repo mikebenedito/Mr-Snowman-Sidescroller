@@ -15,6 +15,8 @@ signal melted
 
 var health: float = 0.0
 var is_melted: bool = false
+## true durante cenas: não derrete com o tempo.
+var frozen: bool = false
 
 @onready var player: Player = owner as Player
 
@@ -24,7 +26,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_melted:
+	if is_melted or frozen:
 		return
 	var drain: float = idle_drain
 	if absf(player.velocity.x) > 10.0:

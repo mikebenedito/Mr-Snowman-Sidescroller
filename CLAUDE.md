@@ -67,6 +67,10 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Tutorial:** cada trecho ensina uma mecânica (tabela em `docs/roteiro_fase1.md`), com **dicas de tecla na tela**.
 - **Morte:** cair em buraco ou derreter por completo → volta para o **último checkpoint**.
 - **Inimigos:** sim. Atrapalham o movimento e alguns têm ataques que aceleram o derretimento.
+- **Falas:** caixa de texto na parte de baixo da tela com **retrato** de quem fala; o jogo pausa e avança com Enter (ação `ui_accept`). Falas curtas durante a ação (ex.: CIA no caminhão) podem aparecer **sem pausar**, passando sozinhas.
+- **Texto das falas:** Claude escreve o rascunho, usuário revisa. Ficam em `localization/text.csv`.
+- **Idiomas:** **inglês é o idioma principal**; português também. Escolha no menu (Fase 5). Todo texto visível do jogo usa **chaves de tradução** (ex.: `HINT_JUMP`), nunca texto fixo no código/cena.
+- **Duração da fase 1 (tutorial):** ~3 a 4 minutos para quem joga bem.
 - **Plataforma:** PC, teclado (controle pode vir depois — ver regra do Input Map).
 - **Arte:** pixel art, nenhum sprite ainda (começar com formas simples/placeholders).
 
@@ -97,7 +101,15 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 
 ## Arquivos principais
 
-- `scenes/main.tscn` — cena inicial; por enquanto só carrega a fase de teste.
+- `scenes/main.tscn` — cena inicial; carrega a fase 1 (`street_level.tscn`).
+- `scenes/levels/street_level.tscn` + `.gd` — **Fase 1: A Rua (tutorial)**, ~14.400 px. O script controla a abertura (poça da Ms Snowman), a fala do primeiro sorvete e o final (ônibus sai, agentes chegam, ligação, tela final). Demais falas = `DialogueTrigger`s.
+- `scenes/levels/test_level.tscn` — fase de teste/debug das mecânicas (abrir e apertar F6).
+- **Autoloads:** `Settings` (`scripts/settings.gd`, idioma; padrão `"en"`) e `Dialogue` (`scenes/ui/dialogue_box.tscn`).
+- `scripts/dialogue_data.gd` — `DialogueData.LINES`: todas as conversas (`id` → lista de `[personagem, chave_texto]`). Uso: `await Dialogue.play("id", pausar)`.
+- `scripts/dialogue_trigger.gd` — `DialogueTrigger` (Area2D): toca uma conversa quando o Player passa (uma vez).
+- `localization/text.csv` — **todos os textos** (colunas `en`, `pt_BR`). O Godot gera os `.translation` ao importar (ignorados no git).
+- `scenes/ui/portrait.gd` — retratos provisórios por personagem. `scenes/ui/end_screen.tscn` — tela "Fase completa" (Enter recomeça).
+- `scenes/props/prop.gd` (`Prop`: casa, poça, ônibus, ponto, cone, placa) e `npc.gd` (`Npc`: carteiro, agentes Jones/Brown, motorista) — só visuais.
 - `scenes/player/player.tscn` + `player.gd` — o Mr Snowman (CharacterBody2D). **Todos os números de ajuste do movimento são `@export`** no topo do `player.gd` (editáveis no Inspetor). API para as próximas fases: `apply_speed_boost(extra, duração)`, `respawn()`, `spawn_position`, sinal `dashed`.
 - `scenes/player/snowman_visual.gd` — desenho provisório do boneco (substituir por sprite na Fase 6). Propriedade `flat_color` desenha o boneco como silhueta de uma cor (usada pelo rastro).
 - `scenes/player/dash_trail.gd` — `DashTrail` (nó filho do Player): rastro de "fantasmas" coloridos durante o dash, estilo Celeste. Cores, intervalo e duração são `@export`. **Quando o sprite pixel art chegar, adaptar o rastro para copiar o sprite.**
@@ -137,7 +149,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 | 1 | Movimento | Boneco de neve deslizando (com inércia/embalo), pulo, gravidade, rampas, câmera seguindo. Formas simples no lugar da arte | ✅ |
 | 2 | Derretimento | Barra de "gelo/vida" que cai com o tempo; o boneco encolhe visualmente; morte ao derreter por completo e reinício | ✅ |
 | 3 | Sorvetes | Coletáveis que recuperam a vida; HUD mostrando vida e sorvetes coletados | ✅ |
-| 4 | Fase jogável | Uma fase completa: tilemap, obstáculos/perigos, checkpoint e linha de chegada | 🟨 (peças prontas: cachorro, obstáculos, buracos, checkpoint — testadas na fase de teste; falta montar a fase da rua com o roteiro) |
+| 4 | Fase jogável | Uma fase completa: tilemap, obstáculos/perigos, checkpoint e linha de chegada | 🟨 (fase da rua montada com roteiro, falas e cenas; testada por simulação; falta o usuário jogar, revisar as falas e ajustar dificuldade) |
 | 5 | Loop do jogo | Menu inicial, pausa, tela de game over e de vitória, várias fases | ⬜ |
 | 6 | Arte e som | Sprites/animações, cenário, efeitos sonoros e música | ⬜ |
 | 7 | Polimento e exportação | Ajustes de dificuldade, efeitos visuais (partículas), exportar o executável | ⬜ |
@@ -147,6 +159,8 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 (Decisões que ainda precisam ser tomadas com o usuário. Ao serem respondidas, mover para "Decisões tomadas".)
 
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
+- Revisão das falas (rascunho do Claude em `localization/text.csv`). A "pessoa" do roteiro virou um **carteiro** (proposta, a confirmar).
+- Morrer antes do caminhão da CIA volta para o começo da fase (é o único checkpoint). Colocar outro checkpoint antes da 2ª perseguição?
 - Quanto cada sorvete cura e quanto dura o boost do morango? (ajustar jogando)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
 - Lore do jogo (o usuário vai mandar).
@@ -179,5 +193,6 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-28** — Derretimento: 60 s parado até derreter; toda ação gasta um pouco a mais. Termômetro no HUD + boneco encolhe.
 - **2026-11-28** — Dash: 3% de vida, precisa de carga dada por sorvete (máx. 1). Indicador de dash no HUD.
 - **2026-11-28** — Cachorro para num ponto fixo (cerca). Mordida = ~10% + empurrão + invulnerável 1 s. Checkpoint = salva + cura tudo + dash. Churrasqueira = 5% + empurrão.
+- **2026-11-29** — Falas em caixa embaixo + retrato (pausa). Claude rascunha os textos. Inglês principal + português, escolha no menu. Fase 1 com 3–4 min.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

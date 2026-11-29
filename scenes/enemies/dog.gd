@@ -15,9 +15,11 @@ enum State { WAITING, CHASING, STOPPED }
 @export var activation_distance: float = 250.0
 @export var run_speed: float = 200.0 ## Mais rápido que a velocidade base do boneco (150).
 @export var acceleration: float = 800.0
-@export var jump_velocity: float = -330.0
+@export var jump_velocity: float = -360.0
 @export var gravity: float = 1000.0
 @export var pause_after_bite: float = 0.6 ## Segundos parado depois de morder.
+@export var hidden_until_start: bool = false ## Fica invisível enquanto espera (aparece "do nada" correndo).
+@export var death_y: float = 1200.0 ## Se cair abaixo disso (buraco), volta para o início.
 
 var state: State = State.WAITING
 var facing: int = 1
@@ -73,9 +75,12 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	if global_position.y > 1200.0:
+	if global_position.y > death_y:
 		reset()
 
+	var waiting: bool = state == State.WAITING
+	visible = not (waiting and hidden_until_start)
+	bite.enabled = not waiting
 	visual.scale.x = facing
 	visual.set("running", absf(velocity.x) > 10.0)
 	visual.set("sitting", state == State.WAITING)

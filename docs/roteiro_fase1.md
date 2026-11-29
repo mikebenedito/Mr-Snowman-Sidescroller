@@ -16,6 +16,13 @@
 8. **Final** — despista o cachorro, chega ao **ponto de ônibus** a tempo e entra no ônibus para o aeroporto. O ônibus sai.
 9. **Gancho** — logo depois os dois agentes da CIA chegam ao ponto e **ligam para o chefe**. Fim da fase.
 
+## Implementação (2026-11-29)
+
+Montada em `scenes/levels/street_level.tscn`. Falas em `localization/text.csv` (rascunho do Claude, a revisar).
+- A "pessoa" que dá a direção é um **carteiro** **[sugestão]**.
+- Os agentes da CIA se chamam **Jones** e **Brown** **[sugestão]**.
+- Falas no caminhão da CIA aparecem **sem pausar** (o jogador está fugindo do cachorro).
+
 ## Elementos da fase
 
 - **Obstáculos (estilo norte-americano):** latas de lixo, carros, caixas de correio, churrasqueiras.

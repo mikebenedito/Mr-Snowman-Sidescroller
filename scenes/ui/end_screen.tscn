@@ -1,0 +1,53 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/end_screen.gd" id="1_end"]
+
+[node name="EndScreen" type="CanvasLayer"]
+layer = 60
+script = ExtResource("1_end")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Shade" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.05, 0.1, 0.75)
+
+[node name="Title" type="Label" parent="Root"]
+layout_mode = 0
+offset_top = 90.0
+offset_right = 480.0
+offset_bottom = 116.0
+theme_override_colors/font_color = Color(1, 0.83, 0.3, 1)
+theme_override_font_sizes/font_size = 20
+text = "LEVEL_COMPLETE"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Root"]
+layout_mode = 0
+offset_top = 122.0
+offset_right = 480.0
+offset_bottom = 138.0
+theme_override_font_sizes/font_size = 12
+text = "TO_BE_CONTINUED"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Root"]
+layout_mode = 0
+offset_top = 200.0
+offset_right = 480.0
+offset_bottom = 214.0
+theme_override_colors/font_color = Color(0.75, 0.8, 0.88, 1)
+theme_override_font_sizes/font_size = 9
+text = "PRESS_ENTER_RESTART"
+horizontal_alignment = 1

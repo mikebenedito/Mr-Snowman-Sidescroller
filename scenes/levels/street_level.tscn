@@ -1,0 +1,490 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/street_level.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/terrain.gd" id="2_terrain"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/collectibles/ice_cream.tscn" id="4_icecream"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/dog.tscn" id="6_dog"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/trash_can.tscn" id="7_trash"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/mailbox.tscn" id="8_mailbox"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/car.tscn" id="9_car"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/grill.tscn" id="10_grill"]
+[ext_resource type="Script" path="res://scenes/obstacles/fence.gd" id="11_fence"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoints/ice_cream_truck.tscn" id="12_truck"]
+[ext_resource type="Script" path="res://scenes/props/prop.gd" id="13_prop"]
+[ext_resource type="Script" path="res://scenes/props/npc.gd" id="14_npc"]
+[ext_resource type="Script" path="res://scripts/dialogue_trigger.gd" id="15_trigger"]
+[ext_resource type="PackedScene" path="res://scenes/ui/end_screen.tscn" id="16_end"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(16, 400)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_busstop"]
+size = Vector2(40, 120)
+
+[sub_resource type="LabelSettings" id="LabelSettings_hint"]
+font_size = 9
+outline_size = 4
+outline_color = Color(0.07, 0.1, 0.17, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_sign"]
+font_size = 7
+
+[node name="StreetLevel" type="Node2D"]
+script = ExtResource("1_level")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="Sky" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.62, 0.78, 0.9, 1)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="House" type="Node2D" parent="Props"]
+position = Vector2(80, 200)
+script = ExtResource("13_prop")
+
+[node name="MsSnowmanPuddle" type="Node2D" parent="Props"]
+position = Vector2(168, 200)
+script = ExtResource("13_prop")
+kind = 1
+
+[node name="Cone1a" type="Node2D" parent="Props"]
+position = Vector2(3490, 540)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="Cone1b" type="Node2D" parent="Props"]
+position = Vector2(3610, 540)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="Cone2a" type="Node2D" parent="Props"]
+position = Vector2(7392, 890)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="Cone2b" type="Node2D" parent="Props"]
+position = Vector2(7498, 890)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="Cone3a" type="Node2D" parent="Props"]
+position = Vector2(10492, 1040)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="Cone3b" type="Node2D" parent="Props"]
+position = Vector2(10628, 1040)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="Cone4a" type="Node2D" parent="Props"]
+position = Vector2(12592, 1240)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="Cone4b" type="Node2D" parent="Props"]
+position = Vector2(12708, 1240)
+script = ExtResource("13_prop")
+kind = 4
+
+[node name="SignBus1" type="Node2D" parent="Props"]
+position = Vector2(6300, 690)
+script = ExtResource("13_prop")
+kind = 5
+
+[node name="Label" type="Label" parent="Props/SignBus1"]
+offset_left = -48.0
+offset_top = -48.0
+offset_right = 48.0
+offset_bottom = -34.0
+text = "SIGN_BUS"
+label_settings = SubResource("LabelSettings_sign")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SignBus2" type="Node2D" parent="Props"]
+position = Vector2(8100, 890)
+script = ExtResource("13_prop")
+kind = 5
+
+[node name="Label" type="Label" parent="Props/SignBus2"]
+offset_left = -48.0
+offset_top = -48.0
+offset_right = 48.0
+offset_bottom = -34.0
+text = "SIGN_BUS"
+label_settings = SubResource("LabelSettings_sign")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SignBus3" type="Node2D" parent="Props"]
+position = Vector2(11100, 1040)
+script = ExtResource("13_prop")
+kind = 5
+
+[node name="Label" type="Label" parent="Props/SignBus3"]
+offset_left = -48.0
+offset_top = -48.0
+offset_right = 48.0
+offset_bottom = -34.0
+text = "SIGN_BUS"
+label_settings = SubResource("LabelSettings_sign")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SignBus4" type="Node2D" parent="Props"]
+position = Vector2(13300, 1240)
+script = ExtResource("13_prop")
+kind = 5
+
+[node name="Label" type="Label" parent="Props/SignBus4"]
+offset_left = -48.0
+offset_top = -48.0
+offset_right = 48.0
+offset_bottom = -34.0
+text = "SIGN_BUS"
+label_settings = SubResource("LabelSettings_sign")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BusStop" type="Node2D" parent="Props"]
+position = Vector2(13770, 1240)
+script = ExtResource("13_prop")
+kind = 3
+
+[node name="Bus" type="Node2D" parent="Props"]
+position = Vector2(13880, 1240)
+script = ExtResource("13_prop")
+kind = 2
+
+[node name="Ground1" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+fill_color = Color(0.29, 0.31, 0.34, 1)
+edge_color = Color(0.85, 0.87, 0.89, 1)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground1"]
+polygon = PackedVector2Array(-20, -300, 0, -300, 0, 200, 1600, 200, 2000, 400, 2300, 400, 2500, 340, 2800, 340, 3200, 540, 3500, 540, 3500, 1500, -20, 1500)
+
+[node name="Ground2" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+fill_color = Color(0.29, 0.31, 0.34, 1)
+edge_color = Color(0.85, 0.87, 0.89, 1)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground2"]
+polygon = PackedVector2Array(3600, 540, 4000, 540, 4300, 690, 6400, 690, 6800, 890, 7400, 890, 7400, 1500, 3600, 1500)
+
+[node name="Ground3" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+fill_color = Color(0.29, 0.31, 0.34, 1)
+edge_color = Color(0.85, 0.87, 0.89, 1)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground3"]
+polygon = PackedVector2Array(7490, 890, 8200, 890, 8500, 790, 9400, 790, 9900, 1040, 10500, 1040, 10500, 1500, 7490, 1500)
+
+[node name="Ground4" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+fill_color = Color(0.29, 0.31, 0.34, 1)
+edge_color = Color(0.85, 0.87, 0.89, 1)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground4"]
+polygon = PackedVector2Array(10620, 1040, 11200, 1040, 11600, 1240, 12600, 1240, 12600, 1500, 10620, 1500)
+
+[node name="Ground5" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+fill_color = Color(0.29, 0.31, 0.34, 1)
+edge_color = Color(0.85, 0.87, 0.89, 1)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground5"]
+polygon = PackedVector2Array(12700, 1240, 14400, 1240, 14400, 900, 14420, 900, 14420, 1500, 12700, 1500)
+
+[node name="IceCreamTruck" parent="." instance=ExtResource("12_truck")]
+position = Vector2(8800, 790)
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="TrashCan1" parent="Obstacles" instance=ExtResource("7_trash")]
+position = Vector2(1050, 200)
+
+[node name="Mailbox1" parent="Obstacles" instance=ExtResource("8_mailbox")]
+position = Vector2(1250, 200)
+
+[node name="TrashCan2" parent="Obstacles" instance=ExtResource("7_trash")]
+position = Vector2(2150, 400)
+
+[node name="Mailbox2" parent="Obstacles" instance=ExtResource("8_mailbox")]
+position = Vector2(2650, 340)
+
+[node name="Car1" parent="Obstacles" instance=ExtResource("9_car")]
+position = Vector2(3900, 540)
+
+[node name="Grill1" parent="Obstacles" instance=ExtResource("10_grill")]
+position = Vector2(7000, 890)
+
+[node name="TrashCan3" parent="Obstacles" instance=ExtResource("7_trash")]
+position = Vector2(7250, 890)
+
+[node name="Car2" parent="Obstacles" instance=ExtResource("9_car")]
+position = Vector2(7700, 890)
+car_color = Color(0.17, 0.35, 0.63, 1)
+
+[node name="Mailbox3" parent="Obstacles" instance=ExtResource("8_mailbox")]
+position = Vector2(8000, 890)
+
+[node name="Grill2" parent="Obstacles" instance=ExtResource("10_grill")]
+position = Vector2(10100, 1040)
+
+[node name="Car3" parent="Obstacles" instance=ExtResource("9_car")]
+position = Vector2(10300, 1040)
+car_color = Color(0.17, 0.48, 0.29, 1)
+
+[node name="Mailbox4" parent="Obstacles" instance=ExtResource("8_mailbox")]
+position = Vector2(10800, 1040)
+
+[node name="Grill3" parent="Obstacles" instance=ExtResource("10_grill")]
+position = Vector2(11000, 1040)
+
+[node name="Car4" parent="Obstacles" instance=ExtResource("9_car")]
+position = Vector2(12000, 1240)
+car_color = Color(0.88, 0.69, 0.13, 1)
+
+[node name="TrashCan4" parent="Obstacles" instance=ExtResource("7_trash")]
+position = Vector2(12300, 1240)
+
+[node name="DogStart1" type="Marker2D" parent="."]
+position = Vector2(1430, 200)
+
+[node name="DogStopFence1" type="Node2D" parent="."]
+position = Vector2(4500, 690)
+script = ExtResource("11_fence")
+
+[node name="DogStart2" type="Marker2D" parent="."]
+position = Vector2(5570, 690)
+
+[node name="DogStopFence2" type="Node2D" parent="."]
+position = Vector2(12900, 1240)
+script = ExtResource("11_fence")
+
+[node name="NPCs" type="Node2D" parent="."]
+
+[node name="Mailman" type="Node2D" parent="NPCs"]
+position = Vector2(5640, 690)
+script = ExtResource("14_npc")
+
+[node name="AgentJonesTruck" type="Node2D" parent="NPCs"]
+position = Vector2(8745, 790)
+script = ExtResource("14_npc")
+kind = 1
+facing = 1
+holding_ice_cream = true
+
+[node name="AgentBrownTruck" type="Node2D" parent="NPCs"]
+position = Vector2(8858, 790)
+script = ExtResource("14_npc")
+kind = 2
+holding_ice_cream = true
+
+[node name="EndAgents" type="Node2D" parent="."]
+position = Vector2(13540, 1240)
+
+[node name="AgentJones" type="Node2D" parent="EndAgents"]
+script = ExtResource("14_npc")
+kind = 1
+facing = 1
+
+[node name="AgentBrown" type="Node2D" parent="EndAgents"]
+position = Vector2(-16, 0)
+script = ExtResource("14_npc")
+kind = 2
+facing = 1
+
+[node name="IceCreams" type="Node2D" parent="."]
+
+[node name="Choc01" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(700, 186)
+
+[node name="Choc02" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(2210, 386)
+
+[node name="Choc03" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(2750, 326)
+
+[node name="Choc04" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(3380, 526)
+
+[node name="Choc05" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(3900, 498)
+
+[node name="Choc06" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(4600, 676)
+
+[node name="Choc07" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(5150, 676)
+
+[node name="Straw01" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(6050, 676)
+flavor = 1
+
+[node name="Choc08" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(7130, 876)
+
+[node name="Choc09" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(7700, 848)
+
+[node name="Straw02" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(8600, 776)
+flavor = 1
+
+[node name="Straw03" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(9300, 776)
+flavor = 1
+
+[node name="Choc10" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(10420, 1026)
+
+[node name="Choc11" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(10900, 1026)
+
+[node name="Straw04" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(11700, 1226)
+flavor = 1
+
+[node name="Choc12" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(12000, 1198)
+
+[node name="Choc13" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(12450, 1226)
+
+[node name="Choc14" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(13100, 1226)
+
+[node name="Triggers" type="Node2D" parent="."]
+
+[node name="Melting" type="Area2D" parent="Triggers"]
+position = Vector2(500, 200)
+script = ExtResource("15_trigger")
+dialogue_id = "melting"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/Melting"]
+position = Vector2(0, -150)
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="Dog1" type="Area2D" parent="Triggers"]
+position = Vector2(1450, 200)
+script = ExtResource("15_trigger")
+dialogue_id = "dog1"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/Dog1"]
+position = Vector2(0, -150)
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="Mailman" type="Area2D" parent="Triggers"]
+position = Vector2(5590, 690)
+script = ExtResource("15_trigger")
+dialogue_id = "mailman"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/Mailman"]
+position = Vector2(0, -150)
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="CiaTruck" type="Area2D" parent="Triggers"]
+position = Vector2(8640, 790)
+script = ExtResource("15_trigger")
+dialogue_id = "cia_truck"
+pause_game = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/CiaTruck"]
+position = Vector2(0, -150)
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="BusStopTrigger" type="Area2D" parent="."]
+position = Vector2(13830, 1240)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BusStopTrigger"]
+position = Vector2(0, -60)
+shape = SubResource("RectangleShape2D_busstop")
+
+[node name="Dog1" parent="." node_paths=PackedStringArray("start_marker", "stop_marker") instance=ExtResource("6_dog")]
+position = Vector2(1180, 200)
+start_marker = NodePath("../DogStart1")
+stop_marker = NodePath("../DogStopFence1")
+hidden_until_start = true
+
+[node name="Dog2" parent="." node_paths=PackedStringArray("start_marker", "stop_marker") instance=ExtResource("6_dog")]
+position = Vector2(5330, 690)
+start_marker = NodePath("../DogStart2")
+stop_marker = NodePath("../DogStopFence2")
+hidden_until_start = true
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(215, 198)
+
+[node name="Hints" type="Node2D" parent="."]
+
+[node name="Move" type="Label" parent="Hints"]
+offset_left = 210.0
+offset_top = 130.0
+offset_right = 450.0
+offset_bottom = 146.0
+text = "HINT_MOVE"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1
+
+[node name="Jump" type="Label" parent="Hints"]
+offset_left = 860.0
+offset_top = 130.0
+offset_right = 1100.0
+offset_bottom = 146.0
+text = "HINT_JUMP"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1
+
+[node name="Slope" type="Label" parent="Hints"]
+offset_left = 1500.0
+offset_top = 125.0
+offset_right = 1740.0
+offset_bottom = 141.0
+text = "HINT_SLOPE"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1
+
+[node name="KeepMoving" type="Label" parent="Hints"]
+offset_left = 2440.0
+offset_top = 268.0
+offset_right = 2760.0
+offset_bottom = 284.0
+text = "HINT_KEEP_MOVING"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1
+
+[node name="Dash" type="Label" parent="Hints"]
+offset_left = 3240.0
+offset_top = 468.0
+offset_right = 3520.0
+offset_bottom = 484.0
+text = "HINT_DASH"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1
+
+[node name="Strawberry" type="Label" parent="Hints"]
+offset_left = 5900.0
+offset_top = 618.0
+offset_right = 6200.0
+offset_bottom = 634.0
+text = "HINT_STRAWBERRY"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1
+
+[node name="HUD" parent="." instance=ExtResource("5_hud")]
+
+[node name="EndScreen" parent="." instance=ExtResource("16_end")]
