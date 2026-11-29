@@ -8,8 +8,8 @@ extends Node2D
 
 func _ready() -> void:
 	player.camera.limit_left = -320
-	player.camera.limit_bottom = 560
-	player.camera.limit_right = 2620
+	player.camera.limit_bottom = 700
+	player.camera.limit_right = 5020
 
 
 func _process(_delta: float) -> void:

@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/obstacles/obstacle.gd" id="1_obstacle"]
+[ext_resource type="Script" path="res://scripts/hazard.gd" id="2_hazard"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(18, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_heat"]
+size = Vector2(24, 22)
+
+[node name="Grill" type="StaticBody2D"]
+script = ExtResource("1_obstacle")
+kind = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Heat" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("2_hazard")
+knockback = Vector2(180, 150)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Heat"]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_heat")

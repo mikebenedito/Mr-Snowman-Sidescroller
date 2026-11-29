@@ -1,10 +1,17 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/levels/test_level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/terrain.gd" id="2_terrain"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://scenes/collectibles/ice_cream.tscn" id="4_icecream"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/dog.tscn" id="6_dog"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/trash_can.tscn" id="7_trash"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/mailbox.tscn" id="8_mailbox"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/car.tscn" id="9_car"]
+[ext_resource type="PackedScene" path="res://scenes/obstacles/grill.tscn" id="10_grill"]
+[ext_resource type="Script" path="res://scenes/obstacles/fence.gd" id="11_fence"]
+[ext_resource type="PackedScene" path="res://scenes/checkpoints/ice_cream_truck.tscn" id="12_truck"]
 
 [node name="TestLevel" type="Node2D"]
 script = ExtResource("1_level")
@@ -24,7 +31,19 @@ color = Color(0.56, 0.72, 0.86, 1)
 script = ExtResource("2_terrain")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground"]
-polygon = PackedVector2Array(-320, -300, -300, -300, -300, 200, 300, 200, 450, 260, 650, 260, 800, 180, 950, 180, 1250, 330, 1550, 330, 1700, 250, 1900, 250, 2100, 400, 2600, 400, 2600, -300, 2620, -300, 2620, 900, -320, 900)
+polygon = PackedVector2Array(-320, -300, -300, -300, -300, 200, 300, 200, 450, 260, 650, 260, 800, 180, 950, 180, 1250, 330, 1550, 330, 1700, 250, 1900, 250, 2100, 400, 3400, 400, 3400, 900, -320, 900)
+
+[node name="Ground2" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground2"]
+polygon = PackedVector2Array(3480, 400, 3950, 400, 4250, 550, 4500, 550, 4500, 900, 3480, 900)
+
+[node name="Ground3" type="StaticBody2D" parent="."]
+script = ExtResource("2_terrain")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground3"]
+polygon = PackedVector2Array(4600, 550, 5000, 550, 5000, -300, 5020, -300, 5020, 900, 4600, 900)
 
 [node name="Platform1" type="StaticBody2D" parent="."]
 position = Vector2(100, 145)
@@ -58,6 +77,35 @@ script = ExtResource("2_terrain")
 one_way_collision = true
 polygon = PackedVector2Array(0, 0, 60, 0, 60, 8, 0, 8)
 
+[node name="IceCreamTruck" parent="." instance=ExtResource("12_truck")]
+position = Vector2(2750, 400)
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="TrashCan" parent="Obstacles" instance=ExtResource("7_trash")]
+position = Vector2(3050, 400)
+
+[node name="Mailbox" parent="Obstacles" instance=ExtResource("8_mailbox")]
+position = Vector2(3250, 400)
+
+[node name="Car" parent="Obstacles" instance=ExtResource("9_car")]
+position = Vector2(3620, 400)
+
+[node name="Grill" parent="Obstacles" instance=ExtResource("10_grill")]
+position = Vector2(3820, 400)
+
+[node name="DogStart" type="Marker2D" parent="."]
+position = Vector2(2950, 400)
+
+[node name="DogStopFence" type="Node2D" parent="."]
+position = Vector2(4440, 550)
+script = ExtResource("11_fence")
+
+[node name="Dog" parent="." node_paths=PackedStringArray("start_marker", "stop_marker") instance=ExtResource("6_dog")]
+position = Vector2(2650, 400)
+start_marker = NodePath("../DogStart")
+stop_marker = NodePath("../DogStopFence")
+
 [node name="IceCreams" type="Node2D" parent="."]
 
 [node name="Chocolate1" parent="IceCreams" instance=ExtResource("4_icecream")]
@@ -79,6 +127,12 @@ position = Vector2(1850, 126)
 
 [node name="Chocolate4" parent="IceCreams" instance=ExtResource("4_icecream")]
 position = Vector2(2300, 386)
+
+[node name="Chocolate6" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(3615, 356)
+
+[node name="Chocolate5" parent="IceCreams" instance=ExtResource("4_icecream")]
+position = Vector2(4380, 536)
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
 position = Vector2(0, 198)

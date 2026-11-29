@@ -13,6 +13,8 @@ signal dash_charge_changed(has_charge: bool)
 signal ice_creams_changed(count: int)
 ## Emitido quando o boneco morre (derreteu ou caiu num buraco).
 signal died
+## Emitido quando o boneco leva dano (mordida, churrasqueira...).
+signal hurt
 
 @export_group("Andar")
 @export var base_speed: float = 150.0          ## Velocidade normal andando (pixels/segundo).
@@ -47,6 +49,10 @@ signal died
 @export var dash_duration: float = 0.16
 @export var start_with_dash_charge: bool = false ## Começa a fase com o dash carregado?
 
+@export_group("Dano")
+@export var invulnerable_time: float = 1.0 ## Segundos piscando sem levar dano depois de um golpe.
+@export var hurt_time: float = 0.3         ## Segundos sem controle durante o empurrão.
+
 @export_group("Outros")
 @export var death_y: float = 1200.0 ## Se cair abaixo disso, morre (buraco).
 @export var min_visual_scale: float = 0.6 ## Tamanho do boneco quase derretido (1 = normal).
@@ -63,6 +69,8 @@ var spawn_position: Vector2
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _dash_timer: float = 0.0
+var _hurt_timer: float = 0.0
+var _invulnerable_timer: float = 0.0
 var _stand_height: float = 0.0
 var _crouch_height: float = 16.0
 
@@ -90,11 +98,15 @@ func _physics_process(delta: float) -> void:
 		facing = input_dir
 
 	# Dash: Espaço + A ou D. Espaço sozinho não faz nada. Precisa de carga (sorvete).
-	if Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash():
+	if Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash() and _hurt_timer <= 0.0:
 		_start_dash(input_dir)
 
 	if is_dashing:
 		_process_dash(delta)
+	elif _hurt_timer > 0.0:
+		# Sendo empurrado: sem controle por um instante.
+		_apply_gravity(delta, on_floor)
+		velocity.x = move_toward(velocity.x, 0.0, air_friction * delta)
 	else:
 		_update_crouch(on_floor)
 		_apply_horizontal(delta, input_dir, on_floor)
@@ -136,6 +148,27 @@ func apply_speed_boost(extra_speed: float, duration: float) -> void:
 	boost_timer = maxf(boost_timer, duration)
 
 
+## Leva um golpe: perde vida, é empurrado para longe de `from_x` e fica
+## invulnerável por um tempo. Retorna false se estava invulnerável.
+func take_hit(damage: float, from_x: float, knockback: Vector2) -> bool:
+	if _invulnerable_timer > 0.0 or melt.is_melted:
+		return false
+	var dir: float = signf(global_position.x - from_x)
+	if dir == 0.0:
+		dir = -facing
+	is_dashing = false
+	velocity = Vector2(dir * knockback.x, -knockback.y)
+	_hurt_timer = hurt_time
+	_invulnerable_timer = invulnerable_time
+	hurt.emit()
+	melt.spend(damage)
+	return true
+
+
+func is_invulnerable() -> bool:
+	return _invulnerable_timer > 0.0
+
+
 ## Morreu (derreteu ou caiu): volta para o último checkpoint com a vida cheia.
 func die() -> void:
 	died.emit()
@@ -147,6 +180,8 @@ func respawn() -> void:
 	velocity = Vector2.ZERO
 	boost_timer = 0.0
 	is_dashing = false
+	_hurt_timer = 0.0
+	_invulnerable_timer = 0.0
 	_set_crouch(false)
 	melt.reset()
 	camera.reset_smoothing()
@@ -165,6 +200,8 @@ func _update_timers(delta: float, on_floor: bool) -> void:
 		_jump_buffer_timer = jump_buffer_time
 
 	boost_timer = maxf(boost_timer - delta, 0.0)
+	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
+	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
 
 
 func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
@@ -282,6 +319,10 @@ func _update_visual(delta: float) -> void:
 	# Encolhe conforme derrete (só visual, a colisão não muda).
 	var size: float = lerpf(min_visual_scale, 1.0, melt.ratio())
 	visual.scale = Vector2(facing * sx, sy) * size
+
+	# Pisca enquanto está invulnerável.
+	var blink: bool = _invulnerable_timer > 0.0 and fmod(_invulnerable_timer, 0.12) < 0.06
+	visual.modulate.a = 0.25 if blink else 1.0
 
 	# Inclina o boneco junto com a ladeira.
 	var target_rot: float = 0.0

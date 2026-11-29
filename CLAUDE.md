@@ -59,6 +59,10 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Checkpoint:** **caminhão de sorvete**.
 - **Cachorros (fase 1):** **perseguem** o Mr Snowman e **mordem**, fazendo ele **derreter** (perder vida). **Não dá para vencer o cachorro, só fugir.**
 - **Cachorro:** um pouco **mais rápido que a velocidade base** — para despistar, o jogador precisa de embalo (ladeira, dash, morango).
+  - **Despistar = ponto fixo da fase:** o cachorro persegue até um lugar específico (ex.: uma cerca) e para ali.
+  - **Mordida:** ~10% de vida + **empurrão**; depois o boneco fica ~1 s **invulnerável (piscando)**.
+- **Checkpoint (caminhão de sorvete):** ao passar, **salva o checkpoint, enche a vida e dá a carga de dash**.
+- **Churrasqueira:** encostar tira **5% de vida + empurrão**.
 - **Obstáculos:** latas de lixo e caixas de correio bloqueiam (pular); **carros servem de plataforma**; **churrasqueira queima** (encostar derrete mais rápido). **Buracos = bueiros abertos/obras.**
 - **Tutorial:** cada trecho ensina uma mecânica (tabela em `docs/roteiro_fase1.md`), com **dicas de tecla na tela**.
 - **Morte:** cair em buraco ou derreter por completo → volta para o **último checkpoint**.
@@ -87,6 +91,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
   - `scenes/` — cenas `.tscn` (subpastas: `player/`, `levels/`, `collectibles/`, `ui/`...)
   - `scripts/` — scripts `.gd` que não pertencem a uma cena específica (ex.: autoloads)
   - `assets/` — sprites, sons, fontes (subpastas `sprites/`, `audio/`, `fonts/`)
+- **Camadas de física:** 1 = mundo (chão, obstáculos), 2 = Player, 3 = inimigos (valor 4 no `collision_layer`). Player: layer 2, mask 1. Inimigos: layer 3, mask 1 (não empurram o Player fisicamente). Áreas que detectam o Player (sorvete, hazard, checkpoint): layer 0, mask 2.
 - Nunca editar a pasta `.godot/` (é cache gerado pelo editor).
 - Se o usuário estiver com uma cena aberta no editor enquanto o Claude edita o `.tscn`, avisar para ele recarregar a cena (o editor pode sobrescrever as mudanças).
 
@@ -100,6 +105,11 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/collectibles/ice_cream.tscn` + `ice_cream.gd` — `IceCream` (Area2D): sorvete coletável; `flavor` escolhe chocolate/morango. Valores de cura/boost são `@export`.
 - `scenes/collectibles/ice_cream_visual.gd` — `IceCreamVisual`: desenho provisório do sorvete (usado também no HUD).
 - `scenes/ui/hud.tscn` + `hud.gd` — HUD: termômetro (`thermometer.gd`), indicador de dash (`dash_indicator.gd`, floco de neve), contador de sorvetes. Acha o Player pelo grupo `"player"`.
+- `scripts/hazard.gd` — `Hazard` (Area2D): machuca o boneco ao encostar (`damage`, `knockback`), repete quando a invulnerabilidade acaba. Usado na mordida e na churrasqueira.
+- `scenes/enemies/dog.tscn` + `dog.gd` — `Dog`: espera → persegue quando o Player passa do `start_marker` → para no `stop_marker` (cerca) latindo. Pula obstáculos/buracos com 2 RayCasts. Volta ao início quando o Player morre.
+- `scenes/obstacles/` — `obstacle.gd` (`Obstacle`, desenha pelo `kind`) + cenas `trash_can`, `mailbox`, `car` (plataforma), `grill` (com `Hazard` "Heat"). `fence.gd` = cerca visual usada como `stop_marker` do cachorro.
+- `scenes/checkpoints/ice_cream_truck.tscn` + `.gd` — `IceCreamTruck`: checkpoint (salva `spawn_position`, enche vida, dá dash). Luz verde quando ativo.
+- Player tem `take_hit(dano, from_x, knockback)` + invulnerabilidade piscando; sinal `hurt`.
 - `scripts/terrain.gd` — `Terrain`: chão/plataforma que se desenha a partir do `CollisionPolygon2D` filho.
 - `scenes/levels/test_level.tscn` — fase de teste do movimento, com painel de debug (velocidade, embalo, dash).
 
@@ -127,7 +137,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 | 1 | Movimento | Boneco de neve deslizando (com inércia/embalo), pulo, gravidade, rampas, câmera seguindo. Formas simples no lugar da arte | ✅ |
 | 2 | Derretimento | Barra de "gelo/vida" que cai com o tempo; o boneco encolhe visualmente; morte ao derreter por completo e reinício | ✅ |
 | 3 | Sorvetes | Coletáveis que recuperam a vida; HUD mostrando vida e sorvetes coletados | ✅ |
-| 4 | Fase jogável | Uma fase completa: tilemap, obstáculos/perigos, checkpoint e linha de chegada | ⬜ |
+| 4 | Fase jogável | Uma fase completa: tilemap, obstáculos/perigos, checkpoint e linha de chegada | 🟨 (peças prontas: cachorro, obstáculos, buracos, checkpoint — testadas na fase de teste; falta montar a fase da rua com o roteiro) |
 | 5 | Loop do jogo | Menu inicial, pausa, tela de game over e de vitória, várias fases | ⬜ |
 | 6 | Arte e som | Sprites/animações, cenário, efeitos sonoros e música | ⬜ |
 | 7 | Polimento e exportação | Ajustes de dificuldade, efeitos visuais (partículas), exportar o executável | ⬜ |
@@ -168,5 +178,6 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-28** — Sugestões aprovadas (provisório): cachorro mais rápido que a base, churrasqueira queima, carros = plataforma, buracos = bueiros/obras, dicas de tecla, uma mecânica por trecho.
 - **2026-11-28** — Derretimento: 60 s parado até derreter; toda ação gasta um pouco a mais. Termômetro no HUD + boneco encolhe.
 - **2026-11-28** — Dash: 3% de vida, precisa de carga dada por sorvete (máx. 1). Indicador de dash no HUD.
+- **2026-11-28** — Cachorro para num ponto fixo (cerca). Mordida = ~10% + empurrão + invulnerável 1 s. Checkpoint = salva + cura tudo + dash. Churrasqueira = 5% + empurrão.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.
