@@ -22,7 +22,7 @@ signal checkpoint_reached
 @export var base_speed: float = 150.0          ## Velocidade inicial andando (pixels/segundo).
 @export var max_run_speed: float = 260.0       ## Andando sempre para o mesmo lado, a velocidade sobe até aqui.
 @export var run_speed_gain: float = 22.0       ## Quanto a velocidade andando sobe por segundo (150 → 260 em ~5 s).
-@export var max_speed: float = 480.0           ## Limite absoluto de velocidade (ladeira, slide, boosts).
+@export var max_speed: float = 0.0             ## Limite absoluto de velocidade. 0 = sem limite (ladeira + slide + Soda + dash se somam).
 @export var ground_acceleration: float = 900.0 ## Quão rápido chega na velocidade de corrida no chão.
 @export var air_acceleration: float = 600.0    ## Controle no ar.
 @export var turn_acceleration: float = 1800.0  ## Força de frenagem ao inverter a direção.
@@ -32,7 +32,7 @@ signal checkpoint_reached
 
 @export_group("Embalo")
 @export var momentum_hold_time: float = 1.2 ## Segundos que a velocidade extra dura (se continuar andando).
-@export var momentum_decay: float = 150.0   ## Depois disso, quanto da velocidade extra perde por segundo.
+@export var momentum_decay: float = 150.0   ## Depois disso, quanto da velocidade extra perde por segundo (só no chão).
 
 @export_group("Ladeiras")
 @export var slope_acceleration: float = 750.0   ## Força da ladeira puxando para baixo.
@@ -92,6 +92,8 @@ var _dash_cooldown_timer: float = 0.0
 var _slide_timer: float = 0.0
 var _slide_cooldown_timer: float = 0.0
 var _slide_fade_timer: float = 0.0
+## Velocidade que tinha antes do slide: o fim do slide só tira os +200 dele, não o embalo de antes.
+var _pre_slide_speed: float = 0.0
 var _was_on_floor: bool = false
 ## Velocidade para cima que a rampa daria agora (negativa = para cima; 0 fora de rampa).
 var _ramp_lift: float = 0.0
@@ -179,8 +181,11 @@ func refill_dash() -> void:
 	_dash_cooldown_timer = 0.0
 
 
+## Slide só no chão plano: na ladeira, S continua sendo "descer mais rápido" (sem custo).
 func can_slide() -> bool:
-	return is_on_floor() and _slide_cooldown_timer <= 0.0 and absf(velocity.x) >= slide_min_speed
+	if not is_on_floor() or _slide_cooldown_timer > 0.0 or absf(velocity.x) < slide_min_speed:
+		return false
+	return absf(get_floor_normal().x) < min_slope
 
 
 func is_sliding() -> bool:
@@ -201,7 +206,7 @@ func set_checkpoint(pos: Vector2) -> void:
 
 ## Dá velocidade extra por um tempo (ex.: latinha de Soda, gelo).
 func apply_speed_boost(extra_speed: float, duration: float) -> void:
-	var new_speed: float = minf(maxf(absf(velocity.x), _run_speed) + extra_speed, max_speed)
+	var new_speed: float = _cap(maxf(absf(velocity.x), _run_speed) + extra_speed)
 	velocity.x = facing * new_speed
 	boost_timer = maxf(boost_timer, duration)
 
@@ -312,8 +317,8 @@ func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
 		elif absf(velocity.x) < _run_speed:
 			var accel: float = ground_acceleration if on_floor else air_acceleration
 			velocity.x = move_toward(velocity.x, target, accel * delta)
-		elif boost_timer <= 0.0:
-			# Acima da velocidade de corrida: mantém o embalo e só perde devagar depois do tempo de boost.
+		elif boost_timer <= 0.0 and on_floor:
+			# Acima da velocidade de corrida: mantém o embalo e, no chão, vai perdendo aos poucos.
 			velocity.x = move_toward(velocity.x, target, momentum_decay * delta)
 		# Correndo sem parar para o mesmo lado: a velocidade de corrida vai subindo.
 		if on_floor and absf(velocity.x) >= _run_speed - 5.0:
@@ -331,11 +336,13 @@ func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
 		if input_dir == 0 and absf(velocity.x) < base_speed:
 			_run_speed = base_speed # Parou: volta para a velocidade inicial.
 
-	# Fim do slide: a velocidade extra dele some rápido (o boost "dura pouquinho").
-	if _slide_timer <= 0.0 and _slide_fade_timer > 0.0 and not on_slope and absf(velocity.x) > _run_speed:
-		velocity.x = move_toward(velocity.x, signf(velocity.x) * _run_speed, slide_end_decay * delta)
+	# Fim do slide: os +200 dele somem rápido (o boost "dura pouquinho"),
+	# mas o embalo que já tinha antes (ex.: da ladeira) continua.
+	var slide_floor: float = maxf(_pre_slide_speed, _run_speed)
+	if _slide_timer <= 0.0 and _slide_fade_timer > 0.0 and not on_slope and absf(velocity.x) > slide_floor:
+		velocity.x = move_toward(velocity.x, signf(velocity.x) * slide_floor, slide_end_decay * delta)
 
-	velocity.x = clampf(velocity.x, -max_speed, max_speed)
+	velocity.x = signf(velocity.x) * _cap(absf(velocity.x))
 
 
 func _apply_gravity(delta: float, on_floor: bool) -> void:
@@ -386,7 +393,7 @@ func _start_dash(dir: int) -> void:
 	var speed: float = dash_speed
 	if int(signf(velocity.x)) == dir:
 		speed = maxf(speed, absf(velocity.x))
-	velocity = Vector2(dir * minf(speed, max_speed), 0.0)
+	velocity = Vector2(dir * _cap(speed), 0.0)
 	melt.spend(melt.dash_cost)
 	dashed.emit()
 
@@ -402,13 +409,20 @@ func _process_dash(delta: float) -> void:
 ## Slide (estilo Apex): boost forte e curtinho na direção em que está correndo.
 func _start_slide() -> void:
 	var dir: float = signf(velocity.x)
-	velocity.x = dir * minf(absf(velocity.x) + slide_boost, max_speed)
+	_pre_slide_speed = absf(velocity.x)
+	velocity.x = dir * _cap(absf(velocity.x) + slide_boost)
+	melt.spend(melt.slide_cost)
 	_slide_timer = slide_duration
 	_slide_fade_timer = slide_duration + 0.6
 	_slide_cooldown_timer = slide_cooldown
 	boost_timer = maxf(boost_timer, slide_duration)
 	_set_crouch(true)
 	slid.emit()
+
+
+## Aplica o limite de velocidade (se max_speed for 0, não tem limite).
+func _cap(speed: float) -> float:
+	return minf(speed, max_speed) if max_speed > 0.0 else speed
 
 
 func _update_crouch(on_floor: bool) -> void:

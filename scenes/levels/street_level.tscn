@@ -259,7 +259,7 @@ car_color = Color(0.17, 0.35, 0.63, 1)
 position = Vector2(10100, 960)
 
 [node name="Grill2" parent="Obstacles" instance=ExtResource("10_grill")]
-position = Vector2(12950, 1080)
+position = Vector2(13150, 1080)
 
 [node name="Car3" parent="Obstacles" instance=ExtResource("9_car")]
 position = Vector2(14350, 1280)

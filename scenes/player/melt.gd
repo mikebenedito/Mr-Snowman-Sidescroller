@@ -11,7 +11,8 @@ signal melted
 @export var idle_drain: float = 1.667 ## % por segundo, sempre (100 / 60 = derrete em 60 s parado).
 @export var move_drain: float = 0.5   ## % por segundo a mais enquanto anda ou desliza.
 @export var jump_cost: float = 1.0    ## % gasto em cada pulo.
-@export var dash_cost: float = 3.0    ## % gasto em cada dash.
+@export var dash_cost: float = 10.0   ## % gasto em cada dash.
+@export var slide_cost: float = 10.0  ## % gasto em cada slide.
 
 var health: float = 0.0
 var is_melted: bool = false

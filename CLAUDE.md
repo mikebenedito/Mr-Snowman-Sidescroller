@@ -50,9 +50,10 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
   - pegar a latinha de Soda;
   - dar slide (S correndo).
   - O jogador precisa **se manter em movimento** para não perder a velocidade acumulada.
-- **Dash:** custa **3% de vida** e **recarrega sozinho em 2 s** (não depende mais de sorvete). Um **indicador no HUD** mostra se o dash está disponível e a recarga.
-- **Velocidade andando:** andando sempre na mesma direção, a velocidade **sobe aos poucos de 150 até 260** (~5 s). Parar, virar ou bater num obstáculo volta para 150. Ladeiras, slide e boosts podem passar disso (limite absoluto 480).
-- **Slide (estilo Apex Legends):** correndo, apertar **S** dá um **boost forte (+200) por ~0,4 s**; depois continua deslizando abaixado com o embalo. Só funciona correndo. **Recarga de 1,5 s.** **Não gasta vida.**
+- **Dash:** custa **10% de vida** e **recarrega sozinho em 2 s** (não depende mais de sorvete). Um **indicador no HUD** mostra se o dash está disponível e a recarga.
+- **Velocidade andando:** andando sempre na mesma direção, a velocidade **sobe aos poucos de 150 até 260** (~5 s). Parar, virar ou bater num obstáculo volta para 150.
+- **Sem velocidade máxima:** ladeira + slide + Soda + dash se somam **sem limite**. **No chão**, sem usar essas coisas, a velocidade extra **vai caindo aos poucos** até a velocidade de corrida (~250–260). **No ar a velocidade não cai.**
+- **Slide (estilo Apex Legends):** correndo, apertar **S** dá um **boost forte (+200) por ~0,4 s**; depois os +200 do slide somem rápido (o resto do embalo, ex.: da ladeira, continua). Só funciona correndo. **Recarga de 1,5 s.** **Gasta 10% de vida.**
 - **Derretimento (= vida):** diminui sempre. **Parado, derrete por completo em 60 s.** **Toda ação gasta um pouquinho a mais** (andar/deslizar, pular, dash), então o jogador precisa pegar sorvetes constantemente. Ataques de inimigos fazem derreter mais rápido.
   - O efeito de derreter é **só visual** (não altera física/velocidade): o **boneco encolhe** conforme perde vida.
   - **HUD: termômetro** mostra a vida. Visual a ajustar depois.
@@ -131,7 +132,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scripts/hazard.gd` — `Hazard` (Area2D): machuca o boneco ao encostar (`damage`, `knockback`), repete quando a invulnerabilidade acaba. Usado na mordida e na churrasqueira.
 - `scenes/enemies/dog.tscn` + `dog.gd` — `Dog`: espera → persegue quando o Player passa do `start_marker` → para no `stop_marker` (cerca) latindo. Pula obstáculos/buracos com 2 RayCasts. Quando o Player morre ou o cachorro cai num buraco, reaparece atrás do Player (ver "Derretimento e sorvetes").
 - `scenes/obstacles/` — `obstacle.gd` (`Obstacle`, desenha pelo `kind`) + cenas `trash_can`, `mailbox`, `car` (plataforma), `grill` (com `Hazard` "Heat"). `fence.gd` = cerca visual usada como `stop_marker` do cachorro.
-- `scenes/checkpoints/ice_cream_truck.tscn` + `.gd` — `IceCreamTruck`: checkpoint (salva `spawn_position`, enche vida, dá dash). Luz verde quando ativo.
+- `scenes/checkpoints/ice_cream_truck.tscn` + `.gd` — `IceCreamTruck`: checkpoint (`Player.set_checkpoint()`, enche vida, `refill_dash()`). Luz verde quando ativo.
 - Player tem `take_hit(dano, from_x, knockback)` + invulnerabilidade piscando; sinal `hurt`.
 - `scripts/terrain.gd` — `Terrain`: chão/plataforma que se desenha a partir do `CollisionPolygon2D` filho.
 - `scenes/levels/test_level.tscn` — fase de teste do movimento, com painel de debug (velocidade, embalo, dash).
@@ -143,17 +144,20 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Pulo:** segurar W = pulo completo (~68 px); toque rápido = pulo baixo (~32 px). Tem *coyote time* e *jump buffer*.
 - **Dash:** 420 px/s por 0,16 s, sem gravidade. Recarga de 2 s (`dash_cooldown`); `refill_dash()` deixa pronto na hora (checkpoint, renascer). HUD lê `dash_ready_ratio()`.
 - **Velocidade de corrida:** `_run_speed` sobe de `base_speed` (150) até `max_run_speed` (260) a `run_speed_gain` (22/s) enquanto anda para o mesmo lado no chão. Volta a 150 ao parar, virar, bater numa parede ou levar golpe.
-- **Slide:** S apertado no chão com velocidade ≥ `slide_min_speed` (120): +`slide_boost` (200) por `slide_duration` (0,4 s), depois a velocidade extra some rápido (`slide_end_decay`). Recarga `slide_cooldown` (1,5 s). Sem custo de vida. Mostra o rastro colorido (`DashTrail`) e emite `slid`.
+- **Slide:** S apertado no **chão plano** (na ladeira S continua sendo "descer mais rápido", sem custo) com velocidade ≥ `slide_min_speed` (120): +`slide_boost` (200) por `slide_duration` (0,4 s), depois só esses +200 somem rápido (`slide_end_decay`, até `_pre_slide_speed`). Recarga `slide_cooldown` (1,5 s). Custa `melt.slide_cost` (10%). Mostra o rastro colorido (`DashTrail`) e emite `slid`.
+- **Sem limite de velocidade:** `max_speed = 0` (= sem limite; `_cap()` aplica se for > 0). Velocidade acima da de corrida cai a `momentum_decay` (150/s) **só no chão** e só depois do `boost_timer`. No ar não cai. Teste: ladeira 862 + slide → 1062 + Soda → 1212; no chão volta a 260 em ~6 s.
+- Custos: dash e slide 10% cada (`melt.dash_cost`, `melt.slide_cost`).
 - **Abaixado (S) rápido no plano:** desliza mantendo o embalo (não freia).
 - **Rampa:** subindo uma ladeira que termina num buraco, ao sair do topo o boneco é lançado (`ramp_launch_multiplier`). Pular na rampa soma a força dela ao pulo (`ramp_jump_bonus`) = pulo gigante. A rampa é "lembrada" por 0,12 s (na quina do topo o chão parece outro).
 
 ### Regras de level design (fase 1)
 - Depois do fim de uma ladeira: ≥ ~400 px livres. Antes de buraco: ≥ ~300 px livres. Obstáculos com ≥ ~300 px entre si.
 - Rampa (kicker): descida 400×200 → plano 150 → rampa 90×45 → buraco de ~300–320 px → pouso ~20 px abaixo da base. Só passa com **rampa + pulo** (só a rampa não basta). Prop `RAMP` com `z_index = 1` para aparecer na frente do chão.
-- Teste automático com "robô" (segura D, pula obstáculos/buracos/rampas): completa a fase em ~56 s de jogo, sem travar.
+- Com velocidade sem limite, obstáculos logo depois do pouso de uma rampa ficam perigosos (o jogador chega a ~700 px/s): deixar ≥ ~500 px livres depois do pouso.
+- Teste automático com "robô" (segura D, pula obstáculos/buracos/rampas; scripts de teste ficam em `%TEMP%\mr_snowman_sims`): completa a fase em ~40 s de jogo, sem travar, vel. máx. ~770.
 
 ### Derretimento e sorvetes (Fases 2–3) — valores iniciais
-- Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 3%.
+- Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 10%. Slide: 10%.
 - Sorvete de chocolate: +20% de vida, conta no contador. Latinha de Soda: +5% de vida + boost de +150 de velocidade por 2 s, não conta.
 - Fase 1 tem 13 sorvetes de chocolate + 3 latinhas de Soda.
 - Boneco encolhe até 60% do tamanho (visual). Termômetro: azul (cheio) → amarelo → vermelho, pisca abaixo de 25%.
@@ -175,13 +179,21 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 | 6 | Arte e som | Sprites/animações, cenário, efeitos sonoros e música | ⬜ |
 | 7 | Polimento e exportação | Ajustes de dificuldade, efeitos visuais (partículas), exportar o executável | ⬜ |
 
+## Para a próxima sessão
+
+(Anotado em 2026-11-29, antes do usuário desligar o PC. Começar por aqui.)
+
+- O usuário vai trazer **novas decisões/ideias** — ouvir antes de mexer em qualquer coisa.
+- Ideia em espera: **câmera olhar mais à frente quanto mais rápido** (estilo Sonic). Usuário pediu para **deixar a câmera como está por enquanto**.
+- Ainda falta o usuário jogar e opinar sobre a **duração da fase** (robô termina em ~40 s de jogo; meta era 3–4 min com falas).
+- Lembrar o usuário de **deixar o repositório privado** no GitHub, se ainda não fez.
+
 ## Perguntas em aberto
 
 (Decisões que ainda precisam ser tomadas com o usuário. Ao serem respondidas, mover para "Decisões tomadas".)
 
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
 - Quanto o sorvete cura e quanto dura o boost da Soda? (ajustar jogando)
-- Dash continua custando 3% de vida agora que recarrega sozinho? (mantido por enquanto)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
 
 ## Decisões tomadas
@@ -220,5 +232,6 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-29** — Velocidade andando sobe de 150 até 260. Slide estilo Apex (S correndo: +200 por 0,4 s, recarga 1,5 s, sem custo).
 - **2026-11-29** — Dash não depende mais de sorvete: recarrega em 2 s (continua custando 3%).
 - **2026-11-29** — Repositório do GitHub está público; recomendado ao usuário deixar privado (ele mesmo muda nas Settings). Steam: Godot é MIT (sem royalties, só incluir o aviso de licença nos créditos).
+- **2026-11-29** — Sem velocidade máxima (antes 480); velocidade extra cai aos poucos só no chão até a de corrida. Slide e dash gastam 10% de vida cada. Slide só no chão plano (sugestão do Claude, **aprovada pelo usuário**, para S na ladeira não gastar 10% sem querer). Câmera fica como está por enquanto. Churrasqueira após a rampa 2 movida para x=13150.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

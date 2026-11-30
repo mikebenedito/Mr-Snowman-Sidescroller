@@ -59,7 +59,6 @@ dash={
 [internationalization]
 
 locale/translations=PackedStringArray("res://localization/text.en.translation", "res://localization/text.pt_BR.translation")
-locale/fallback="en"
 
 [rendering]
 
