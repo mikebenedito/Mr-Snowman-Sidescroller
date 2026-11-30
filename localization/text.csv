@@ -43,3 +43,8 @@ TO_BE_CONTINUED,To be continued...,Continua...
 PRESS_ENTER_RESTART,Press ENTER to play again,Aperte ENTER para jogar de novo
 CHECKPOINT,CHECKPOINT!,CHECKPOINT!
 BARK,WOOF WOOF!,AU AU!
+PAUSE_TITLE,PAUSED,PAUSADO
+PAUSE_RESUME,Resume,Continuar
+PAUSE_CHECKPOINT,Back to last checkpoint,Voltar ao último checkpoint
+PAUSE_RESTART,Restart from the beginning,Recomeçar do início
+PAUSE_HELP,ESC — resume,ESC — continuar

@@ -32,6 +32,8 @@ func _ready() -> void:
 
 ## Mostra uma conversa. Dá para esperar o fim com `await`.
 func play(dialogue_id: String, pause_game: bool = true) -> void:
+	if not Settings.cutscenes_enabled:
+		return # Falas desligadas (Settings.cutscenes_enabled).
 	if not DialogueData.LINES.has(dialogue_id):
 		push_warning("Dialogue: conversa '%s' não existe em dialogue_data.gd" % dialogue_id)
 		return

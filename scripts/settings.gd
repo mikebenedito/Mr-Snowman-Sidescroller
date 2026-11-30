@@ -15,3 +15,9 @@ func _ready() -> void:
 func set_language(code: String) -> void:
 	language = code
 	TranslationServer.set_locale(code)
+
+
+## Falas e cenas (abertura, gatilhos de fala, final com o ônibus).
+## Desligado a pedido do usuário (2026-11-30) enquanto ele monta e testa o mapa.
+## Para religar: mudar para true.
+var cutscenes_enabled: bool = false

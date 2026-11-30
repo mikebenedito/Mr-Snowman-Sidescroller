@@ -21,6 +21,9 @@ var _first_ice_cream_done: bool = false
 
 func _ready() -> void:
 	_fit_to_map()
+	# Loops pintados com tiles ganham um SpeedLoop invisível em cima (é ele que faz o boneco dar a volta).
+	var rails: Node = get_node_or_null("Rails")
+	SpeedLoop.spawn_from_terrain(terrain, rails if rails else self)
 	player.ice_creams_changed.connect(_on_ice_creams_changed)
 	var bus_stop := get_node_or_null("BusStopTrigger") as Area2D
 	if bus_stop:
@@ -28,7 +31,7 @@ func _ready() -> void:
 	var end_agents := get_node_or_null("EndAgents") as Node2D
 	if end_agents:
 		end_agents.visible = false
-	if get_node_or_null("Props/MsSnowmanPuddle"):
+	if Settings.cutscenes_enabled and get_node_or_null("Props/MsSnowmanPuddle"):
 		_play_intro.call_deferred()
 
 
@@ -67,6 +70,11 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 	if _ending or not body is Player:
 		return
 	_ending = true
+	if not Settings.cutscenes_enabled:
+		# Cenas desligadas: vai direto para a tela de fim.
+		end_screen.show_screen()
+		get_tree().paused = true
+		return
 	player.set_cutscene_mode(true)
 	await Dialogue.play("bus")
 

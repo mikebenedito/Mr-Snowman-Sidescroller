@@ -28,6 +28,7 @@ Cada bloco tem **16x16 pixels**. A tela do jogo mostra **30 blocos de largura e 
 | Rosa | Vale grande | 4x2 | Igual, maior. **Sair do topo dela lança o boneco** |
 | Verde-água | Morro pequeno | 2x1 | Curva convexa: começa a 45° e termina plana |
 | Marrom | Morro grande | 4x2 | Igual, maior |
+| Mesmas cores, mais escuras | **Versões de cabeça para baixo** | iguais às de cima | Tetos de todas as ladeiras e curvas (ficam logo acima/abaixo da peça original na paleta), mais o **teto reto** (verde-escuro). Para tetos, túneis, viradas e o visual de loops |
 
 **Combinações:**
 - **Descida suave e bonita:** morro (de cima) + vale (de baixo), ex.: marrom + rosa.
@@ -36,6 +37,17 @@ Cada bloco tem **16x16 pixels**. A tela do jogo mostra **30 blocos de largura e 
 - Sempre pinte **blocos cheios embaixo** das ladeiras e curvas, senão fica um "buraco" por baixo.
 
 > O boneco não sobe paredes com mais de ~50°: use 45° no máximo.
+
+### Loop pronto (anel cinza com setinha amarela) — é só pintar
+Na paleta, embaixo de tudo, tem **dois anéis** de 11x11 blocos: seta → (loop para a **direita**) e seta ← (loop para a **esquerda**).
+1. Na paleta, **clique e arraste por cima do anel inteiro** para pegar a peça toda.
+2. Pinte no mapa de forma que o **fundo do anel encoste na linha do chão**: os blocos de chão (verdes) ficam logo embaixo da última linha da peça.
+3. Deixe o chão **plano** embaixo do loop e um pouco antes/depois.
+4. Pronto: quando o jogo começa, o loop passa a funcionar sozinho (não precisa colocar o `speed_loop.tscn`).
+- O boneco precisa chegar a **380+** de velocidade; devagar ele sobe um pouco e escorrega de volta.
+- O anel não tem colisão: o boneco passa "por dentro" da parte de trás, como no Sonic.
+
+> **Loop com desenho próprio:** o boneco não corre de cabeça para baixo com a física normal — quem faz ele dar a volta é o nó **SpeedLoop**. Para um loop com outro formato/tamanho: pinte o loop com as peças (de chão embaixo, de teto em cima), coloque um `speed_loop.tscn` por cima e **desligue `show_track`** no Inspetor. No editor aparece uma linha amarela fina mostrando por onde o boneco passa (os pés): ajuste o `radius` e a posição até a linha encostar nos seus tiles. O loop do SpeedLoop é um círculo (raio padrão 80 px = 5 blocos).
 
 ## 2. Colocar objetos (arrastar e soltar)
 
@@ -49,7 +61,7 @@ No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene*
 | Lata de lixo / caixa de correio | `scenes/obstacles/trash_can.tscn` / `mailbox.tscn` | Obstacles | — (atropela acima de 300 de velocidade) |
 | Carro (plataforma) | `scenes/obstacles/car.tscn` | Obstacles | `car_color` |
 | Churrasqueira | `scenes/obstacles/grill.tscn` | Obstacles | — |
-| Loop | `scenes/rails/speed_loop.tscn` | Rails | `direction`, `radius`, `min_speed` |
+| Loop | `scenes/rails/speed_loop.tscn` | Rails | `direction`, `radius`, `min_speed`, `show_track` |
 | Descida com curva (liga linhas) | `scenes/rails/speed_loop.tscn` | Rails | `shape` = DROP_TURN, `drop_height`, `min_speed` 20, `ride_min_speed` 420 |
 | Zona de queda (fundo de buraco) | `scenes/level_parts/kill_zone.tscn` | KillZones | tamanho no `CollisionShape2D` → `Shape` → `Size` |
 | Fala quando passa | `scenes/level_parts/dialogue_trigger.tscn` | Triggers | `dialogue_id`, `pause_game` |
@@ -97,3 +109,10 @@ Aperte **F6** (roda a cena aberta) ou **F5** (roda o jogo todo). Salve com **Ctr
 - Obstáculos com ~300 px entre si.
 - Depois do pouso de uma rampa: ~500 px livres (o boneco chega muito rápido).
 - Para o loop: o boneco precisa chegar a **380+** de velocidade (descida antes e/ou Soda).
+
+## Menu de pausa (ESC)
+Durante o jogo, **ESC** abre o menu: continuar, **voltar ao último checkpoint** (igual a morrer: sorvetes, cachorros e obstáculos voltam como estavam no checkpoint) ou **recomeçar do início**. Escolhe com W/S ou setas + Enter, ou com o mouse.
+
+## Falas e cenas desligadas
+Por enquanto as falas e cenas estão **desligadas** (o jogo começa direto e o ponto de ônibus vai direto para a tela de fim).
+Para religar: em `scripts/settings.gd`, mude `cutscenes_enabled` para `true`.

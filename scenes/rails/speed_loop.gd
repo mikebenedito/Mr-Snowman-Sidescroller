@@ -38,6 +38,12 @@ enum Shape { LOOP, DROP_TURN }
 	set(value):
 		turn_radius = maxf(value, 20.0)
 		_rebuild()
+## Desligue para usar um loop desenhado com tiles: o trilho continua funcionando, só não desenha a pista
+## (no editor aparece só uma linha fina de guia, para encaixar nos tiles).
+@export var show_track: bool = true:
+	set(value):
+		show_track = value
+		queue_redraw()
 @export var track_color: Color = Color("8a96a3"):
 	set(value):
 		track_color = value
@@ -235,7 +241,7 @@ func _draw() -> void:
 		if not on_ground:
 			strip.append(_points[i] - _ups[i] * 4.0)
 	_draw_strip(strip)
-	if shape == Shape.LOOP:
+	if shape == Shape.LOOP and show_track:
 		draw_colored_polygon(_blocker_polygon(), track_color.darkened(0.2))
 	if Engine.is_editor_hint():
 		draw_circle(Vector2.ZERO, 4.0, Color.YELLOW) # entrada
@@ -244,5 +250,45 @@ func _draw() -> void:
 func _draw_strip(strip: PackedVector2Array) -> void:
 	if strip.size() < 2:
 		return
+	if not show_track:
+		if Engine.is_editor_hint():
+			draw_polyline(strip, Color(1, 0.9, 0.2, 0.8), 1.0) # guia fino só no editor
+		return
 	draw_polyline(strip, track_color, 8.0)
 	draw_polyline(strip, Color.WHITE, 2.0)
+
+
+# --- Loops pintados com tiles ---
+
+## Bloco do topo-centro de cada peça de loop no atlas (tools/generate_tiles.gd): marca onde a peça está.
+const LOOP_TILE_RIGHT := Vector2i(5, 12)
+const LOOP_TILE_LEFT := Vector2i(17, 12)
+## Do centro desse bloco até o fundo da peça (a linha do chão, onde fica a entrada do loop).
+const LOOP_TILE_TO_GROUND := 168.0
+
+
+## Procura as peças de loop pintadas no terreno e cria um SpeedLoop invisível em cima de cada uma.
+## Chamado pela fase no _ready. Retorna quantos loops criou.
+static func spawn_from_terrain(terrain: TileMapLayer, parent: Node) -> int:
+	var count: int = 0
+	for cell in terrain.get_used_cells():
+		var coords: Vector2i = terrain.get_cell_atlas_coords(cell)
+		var dir: int = 0
+		if coords == LOOP_TILE_RIGHT:
+			dir = 1
+		elif coords == LOOP_TILE_LEFT:
+			dir = -1
+		if dir == 0:
+			continue
+		var loop := SpeedLoop.new()
+		loop.name = "TileLoop%d" % count
+		loop.radius = 80.0
+		loop.lead_in = 0.0
+		loop.exit_shift = 0.0
+		loop.show_track = false
+		loop.direction = dir
+		var top_center: Vector2 = terrain.to_global(terrain.map_to_local(cell))
+		parent.add_child(loop)
+		loop.global_position = top_center + Vector2(0.0, LOOP_TILE_TO_GROUND)
+		count += 1
+	return count
