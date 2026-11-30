@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[sub_resource type="LabelSettings" id="LabelSettings_hint"]
+font_size = 9
+outline_size = 4
+outline_color = Color(0.07, 0.1, 0.17, 1)
+
+[node name="Hint" type="Label"]
+offset_left = -150.0
+offset_top = -70.0
+offset_right = 150.0
+offset_bottom = -54.0
+text = "HINT_MOVE"
+label_settings = SubResource("LabelSettings_hint")
+horizontal_alignment = 1

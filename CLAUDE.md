@@ -113,7 +113,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 ## Arquivos principais
 
 - `scenes/main.tscn` — cena inicial; carrega a fase 1 (`street_level.tscn`).
-- `scenes/levels/street_level.tscn` + `.gd` — **Fase 1: A Rua (tutorial)**, ~16.500 px, 4 caminhões de sorvete (o 3º com os agentes da CIA), 2 rampas, 3 buracos. O script controla a abertura (poça da Ms Snowman), a fala do primeiro sorvete e o final (ônibus sai, agentes chegam, ligação, tela final). Demais falas = `DialogueTrigger`s.
+- `scenes/levels/street_level.tscn` + `.gd` — **Fase 1: A Rua (tutorial)**. **O usuário monta o mapa sozinho** com tiles (decisão de 2026-11-30): cena nova com só o básico (céu, casa + poça, nó `Terrain` com um chão inicial, gavetas vazias `Rails/KillZones/Checkpoints/Obstacles/Enemies/NPCs/IceCreams/Triggers/Hints`, Player, HUD, EndScreen). O script se adapta ao mapa: limites da câmera e `death_y` saem de `Terrain.get_used_rect()`; abertura só se existir `Props/MsSnowmanPuddle`; final só se existir `BusStopTrigger` (+ `Props/Bus`, `EndAgents` opcionais). A versão antiga (polígonos, linha 1 do esboço) ficou só no Git (commit f8bbeee e anteriores; a linha 1 montada pelo Claude nunca foi commitada).
 - `scenes/levels/test_level.tscn` — fase de teste/debug das mecânicas (abrir e apertar F6).
 - **Autoloads:** `Settings` (`scripts/settings.gd`, idioma; padrão `"en"`) e `Dialogue` (`scenes/ui/dialogue_box.tscn`).
 - `scripts/dialogue_data.gd` — `DialogueData.LINES`: todas as conversas (`id` → lista de `[personagem, chave_texto]`). Uso: `await Dialogue.play("id", pausar)`.
@@ -131,13 +131,20 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/collectibles/ice_cream_visual.gd` — `IceCreamVisual`: desenho provisório do sorvete de chocolate (usado também no HUD).
 - `scenes/ui/hud.tscn` + `hud.gd` — HUD: termômetro (`thermometer.gd`), indicador de dash (`dash_indicator.gd`, floco de neve), contador de sorvetes. Acha o Player pelo grupo `"player"`.
 - `scripts/hazard.gd` — `Hazard` (Area2D): machuca o boneco ao encostar (`damage`, `knockback`), repete quando a invulnerabilidade acaba. Usado na mordida e na churrasqueira.
+- `scripts/kill_zone.gd` — `KillZone` (Area2D, mask Player + inimigos): fundo de buraco. Player → `die()`; cachorro → `fell_in_hole()` (reaparece atrás). Necessário porque as linhas do mapa ficam empilhadas (cair não pode levar à linha de baixo).
 - `scenes/enemies/dog.tscn` + `dog.gd` — `Dog`: espera → persegue quando o Player passa do `start_marker` → para no `stop_marker` (cerca) latindo. Pula obstáculos/buracos com 2 RayCasts. Quando o Player morre ou o cachorro cai num buraco, reaparece atrás do Player (ver "Derretimento e sorvetes").
 - `scenes/obstacles/` — `obstacle.gd` (`Obstacle`, desenha pelo `kind`) + cenas `trash_can`, `mailbox`, `car` (plataforma), `grill` (com `Hazard` "Heat"). `fence.gd` = cerca visual usada como `stop_marker` do cachorro.
 - `scenes/checkpoints/ice_cream_truck.tscn` + `.gd` — `IceCreamTruck`: checkpoint (`Player.set_checkpoint()`, enche vida, `refill_dash()`). Luz verde quando ativo.
 - Player tem `take_hit(dano, from_x, knockback)` + invulnerabilidade piscando; sinal `hurt`.
-- `scenes/rails/speed_loop.tscn` + `.gd` — `SpeedLoop`: loop "trilho" 360°. Origem = no chão, na entrada. `direction` (1 = entra indo para a direita, -1 = esquerda), `radius` (80), `min_speed` (380), `exit_shift`, `block_angle` (60°, parte sólida da entrada), `slide_back_speed` (220). Rápido o bastante → `Player.start_loop()` e o boneco segue a curva com a velocidade de entrada (`_process_loop`, sem física), sai do outro lado **mantendo a velocidade por `loop_exit_hold` (1 s), mesmo soltando A/D** (pedido do usuário; só freia se apertar para o lado contrário), depois o embalo normal. Lento → sobe um pedaço da parte sólida e é empurrado de volta. O chão embaixo é da fase. Desenha a pista sozinho. Teste na `test_level` (x=5000, com Soda antes).
+- `scenes/rails/speed_loop.tscn` + `.gd` — `SpeedLoop`, trilho com dois formatos (`shape`):
+  - **LOOP:** volta 360°. Origem = no chão, na entrada. `direction` (1 = entra indo para a direita, -1 = esquerda), `radius` (80), `min_speed` (380), `exit_shift`, `block_angle` (60°, parte sólida da entrada), `slide_back_speed` (220). Rápido o bastante → `Player.start_loop()` e o boneco segue a curva com a velocidade de entrada (`_process_loop`, sem física), sai do outro lado **mantendo a velocidade por `loop_exit_hold` (1 s), mesmo soltando A/D** (pedido do usuário; só freia se apertar para o lado contrário), depois o embalo normal. Lento → sobe um pedaço da parte sólida e é empurrado de volta.
+  - **DROP_TURN (descida com curva):** liga uma linha à de baixo invertendo a direção: passa pela quina, desce pela parede (`drop_height`, 700) e a curva de baixo (`turn_radius`, 40) solta o boneco indo para o outro lado. Usar `min_speed` baixo (20) e `ride_min_speed` (420) para garantir o loop seguinte. Física não consegue fazer o boneco virar sozinho, por isso é trilho.
+  - O caminho guarda o "para cima" do boneco em cada ponto (`up_at`); o visual gira suave (cambalhota na descida). `exit_direction()` diz para que lado ele sai. O chão antes/depois é da fase. Desenha a pista sozinho.
 - **Trechos para a esquerda (zigue-zague):** o `Dog` persegue na direção início → cerca (`_chase_direction()`), inclusive para começar a correr e para sentar olhando para o lado certo. `IceCreamTruck.facing` (-1 = virado para a esquerda). `Prop.flip_h` espelha qualquer prop (ex.: rampa para a esquerda). `Npc.facing`. O Player renasce olhando para o lado em que estava ao passar pelo checkpoint (`spawn_facing`). Dicas usam "A / D", servem nos dois sentidos.
 - `scripts/terrain.gd` — `Terrain`: chão/plataforma que se desenha a partir do `CollisionPolygon2D` filho.
+- **Tiles do terreno:** `assets/tiles/terrain_tiles.png` + `assets/tiles/terrain_tileset.tres` (16x16, camada de física 1 = mundo), **gerados** por `tools/generate_tiles.gd` (rodar `-- image`, depois `--import`, depois `-- tileset`; instruções no topo do arquivo). Cada peça é um perfil de altura, então desenho e colisão batem. Peças: cheio, plano, 45° (2 lados), teto 45° (2), suave 2x1 (2), bem suave 4x1 (2), vale côncavo 2x1 e 4x2 (plano → 45°, lança no topo), morro convexo 2x1 e 4x2 (45° → plano), **plataforma de mão única** (atlas (9,0), 5 px de espessura, `one_way`: atravessa pulando por baixo, pisa por cima; testado andando a 700). Cores bem diferentes por tipo (pedido do usuário). A colisão usa os pontos exatos onde a superfície cruza a borda do bloco (sem isso o boneco enganchava nas emendas). **Não editar o .tres/.png à mão: mudar o gerador e rodar de novo** (as coordenadas no atlas das peças existentes não podem mudar, senão o mapa pintado quebra).
+- `scenes/level_parts/` — cenas prontas para arrastar na fase: `kill_zone`, `dialogue_trigger`, `hint`, `fence`, `prop`, `npc`, `bus_stop_trigger`. Formas com `resource_local_to_scene` (cada cópia tem o seu tamanho).
+- `docs/como_montar_fase.md` — **guia para o usuário** montar a fase no editor (pintar tiles, tabela de peças, onde arrastar cada objeto, cachorro passo a passo, buracos, loops, falas/dicas disponíveis, final, regras de fluidez). Manter atualizado quando surgir peça/objeto novo.
 - `scenes/levels/test_level.tscn` — fase de teste do movimento, com painel de debug (velocidade, embalo, dash).
 
 ### Como o movimento funciona (Fase 1)
@@ -152,12 +159,14 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - Custos: dash e slide 10% cada (`melt.dash_cost`, `melt.slide_cost`).
 - **Abaixado (S) rápido no plano:** desliza mantendo o embalo (não freia).
 - **Rampa:** subindo uma ladeira que termina num buraco, ao sair do topo o boneco é lançado (`ramp_launch_multiplier`). Pular na rampa soma a força dela ao pulo (`ramp_jump_bonus`) = pulo gigante. A rampa é "lembrada" por 0,12 s (na quina do topo o chão parece outro).
+- **Quina do topo:** a memória da rampa guarda o lançamento **mais forte** durante 0,12 s (na quina o chão parece plano e enfraquecia o lançamento — apareceu com os tiles).
 
 ### Regras de level design (fase 1)
 - Depois do fim de uma ladeira: ≥ ~400 px livres. Antes de buraco: ≥ ~300 px livres. Obstáculos com ≥ ~300 px entre si.
 - Rampa (kicker): descida 400×200 → plano 150 → rampa 90×45 → buraco de ~300–320 px → pouso ~20 px abaixo da base. Só passa com **rampa + pulo** (só a rampa não basta). Prop `RAMP` com `z_index = 1` para aparecer na frente do chão.
 - Com velocidade sem limite, obstáculos logo depois do pouso de uma rampa ficam perigosos (o jogador chega a ~700 px/s): deixar ≥ ~500 px livres depois do pouso.
-- Teste automático com "robô" (segura D, pula obstáculos/buracos/rampas; scripts de teste ficam em `%TEMP%\mr_snowman_sims`): completa a fase em ~40 s de jogo, sem travar, vel. máx. ~770.
+- Teste automático com "robô" (`sim_bot2.gd` em `%TEMP%\mr_snowman_sims`: segura D na linha 1 e A na linha 2, pula obstáculos/buracos/rampas): linha 1 completa em ~30 s de jogo, sem mortes. `sim_u.gd` testa o lançamento do U.
+- **Zigue-zague:** linhas separadas por ~700 px na vertical; o fundo dos polígonos da linha 1 fica em y=1050. Todo buraco precisa de `KillZone`. Depois de um lançamento forte (U, rampa) a plataforma de pouso precisa ser longa (U + pulo a 600 px/s voa ~1.400 px).
 
 ### Derretimento e sorvetes (Fases 2–3) — valores iniciais
 - Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 10%. Slide: 10%.
@@ -184,10 +193,11 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 
 ## Para a próxima sessão
 
-(Anotado em 2026-11-29, antes do usuário desligar o PC. Começar por aqui.)
+(Atualizado em 2026-11-30.)
 
+- O **usuário está montando a fase 1 sozinho** com os tiles (guia em `docs/como_montar_fase.md`). Perguntar como está indo, se faltou alguma peça/objeto, e ajudar com problemas. Não remontar o mapa por ele.
 - O usuário vai trazer **novas decisões/ideias** — ouvir antes de mexer em qualquer coisa.
-- Ainda falta o usuário jogar e opinar sobre a **duração da fase** (robô termina em ~40 s de jogo; meta era 3–4 min com falas).
+- Meta de duração da fase: 3–4 min com falas.
 
 ## Perguntas em aberto
 
@@ -248,6 +258,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
   - **Linha 3 (→):** sai do loop 3 numa curva grande (half-pipe) para a direita → buraco → **3º caminhão** → buraco → penhasco com "U" fundo → rampa → **ônibus** (fim).
   - **Loops tipo "trilho":** entrando rápido o bastante, o boneco segue a curva sozinho sem perder velocidade; devagar, não sobe e escorrega de volta. **Colocar bastante Soda antes e nos loops** para dar velocidade.
   - **Caminho por cima das casas:** fica para uma próxima versão (o usuário vai desenhar depois).
-  - Ordem combinada: (1) loop trilho na `test_level` ✅ feito (testado por simulação: dá a volta a partir de 380 px/s, nas duas direções; lento escorrega de volta) → (2) adaptar cachorro/dicas/caminhão para a direção esquerda ✅ feito → (3) remontar a fase da rua seguindo o esboço, linha por linha.
+  - Ordem combinada: (1) loop trilho na `test_level` ✅ feito (testado por simulação: dá a volta a partir de 380 px/s, nas duas direções; lento escorrega de volta) → (2) adaptar cachorro/dicas/caminhão para a direção esquerda ✅ feito → (3) remontar a fase da rua seguindo o esboço, linha por linha: **linha 1 ✅ montada (falta o usuário jogar)**, linhas 2 e 3 ⬜.
+- **2026-11-30** — Usuário achou o mapa da linha 1 "estranho" (não era o que imaginava) e decidiu **montar o mapa ele mesmo com tiles**. Claude criou: tiles 16x16 com todos os tipos de ladeira/curva (cores bem diferentes), fase nova do zero, cenas de objetos para arrastar e o guia `docs/como_montar_fase.md`. Testado por simulação: pista com todas as peças sem enganchar (maior perda num quadro: 9), vale grande lança o boneco por cima de um buraco de 128 px. A linha 1 montada pelo Claude foi descartada. **Papel do Claude agora:** dar suporte (peças/objetos novos, ajustes, bugs) enquanto o usuário monta.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

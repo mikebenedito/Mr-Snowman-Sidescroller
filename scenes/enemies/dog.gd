@@ -84,10 +84,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if global_position.y > death_y:
-		if state == State.CHASING:
-			_appear_behind_player()
-		else:
-			reset()
+		fell_in_hole()
 
 	var waiting: bool = state == State.WAITING
 	visible = not (waiting and hidden_until_start)
@@ -204,3 +201,11 @@ func _find_ground(x: float) -> Variant:
 
 func _on_bite_hit(_p: Player) -> void:
 	_pause_timer = pause_after_bite
+
+
+## Caiu num buraco (passou do death_y ou entrou numa KillZone).
+func fell_in_hole() -> void:
+	if state == State.CHASING:
+		_appear_behind_player()
+	else:
+		reset()

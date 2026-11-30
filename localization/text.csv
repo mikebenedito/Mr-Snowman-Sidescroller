@@ -36,6 +36,7 @@ HINT_SODA,Red soda can = speed boost!,Latinha vermelha de Soda = boost de veloci
 HINT_SLIDE,Running + S = SLIDE boost!,Correndo + S = SLIDE com boost!
 HINT_RAMP,Ramp + W = GIANT jump!,Rampa + W = pulo GIGANTE!
 HINT_KEEP_MOVING,Keep moving to keep your speed!,Continue se movendo para manter a velocidade!
+HINT_LOOP,Go fast to make the loop! (Soda helps),Vá rápido para dar a volta no loop! (A Soda ajuda)
 SIGN_BUS,AIRPORT BUS →,ÔNIBUS AEROPORTO →
 LEVEL_COMPLETE,LEVEL COMPLETE!,FASE COMPLETA!
 TO_BE_CONTINUED,To be continued...,Continua...

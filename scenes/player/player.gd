@@ -331,13 +331,14 @@ func _process_loop(delta: float) -> void:
 	velocity = tangent * _loop_speed
 	if _loop_offset >= _loop.length():
 		global_position = _loop.point_at(_loop.length())
+		facing = _loop.exit_direction()
 		_loop_exit_timer = loop_exit_hold
 		boost_timer = maxf(boost_timer, loop_exit_hold + momentum_hold_time)
 		_loop = null
 		return
 	global_position = _loop.point_at(_loop_offset)
-	# Pés no trilho, cabeça para o centro do loop.
-	_loop_rotation = (tangent * signf(_loop.direction)).angle()
+	# Pés no trilho, cabeça para o "para cima" do trilho (no loop: para o centro).
+	_loop_rotation = _loop.up_at(_loop_offset).angle() + PI / 2.0
 
 
 ## Correndo rápido contra um obstáculo pequeno (lata de lixo, caixa de correio):
@@ -462,8 +463,13 @@ func _update_ramp_launch(delta: float) -> void:
 		var n: Vector2 = get_floor_normal()
 		var going_uphill: bool = absf(n.x) >= min_slope and n.y < -0.5 and signf(velocity.x) == -signf(n.x)
 		if going_uphill:
-			_ramp_lift = -absf(velocity.x) * absf(n.x / n.y)
-			_ramp_memory = 0.12
+			var lift: float = -absf(velocity.x) * absf(n.x / n.y)
+			# Na quina do topo o chão "parece" quase plano: não deixa isso enfraquecer o lançamento.
+			if _ramp_memory > 0.0 and lift > _ramp_lift:
+				_ramp_memory -= delta
+			else:
+				_ramp_lift = lift
+				_ramp_memory = 0.12
 		else:
 			_ramp_memory -= delta
 			if _ramp_memory <= 0.0:
@@ -538,7 +544,7 @@ func _can_stand() -> bool:
 func _update_camera(delta: float) -> void:
 	# Câmera olha à frente na direção do movimento: quanto mais rápido, mais longe (estilo Sonic).
 	# No loop, continua olhando para onde o loop leva (senão a câmera balança no topo da volta).
-	var speed_x: float = _loop_speed * _loop.direction if _loop else velocity.x
+	var speed_x: float = _loop_speed * _loop.exit_direction() if _loop else velocity.x
 	var target: float = clampf(speed_x * camera_lookahead, -camera_lookahead_max, camera_lookahead_max)
 	# A suavização deixa a câmera "atrasada" atrás do boneco em alta velocidade
 	# (atraso ≈ velocidade / smoothing). Compensa isso para o olhar à frente valer de verdade.
@@ -568,7 +574,8 @@ func _update_visual(delta: float) -> void:
 
 	# Inclina o boneco junto com a ladeira.
 	if _loop:
-		visual.rotation = _loop_rotation
+		# Gira rápido (mas não instantâneo): na descida com curva o boneco dá uma cambalhota.
+		visual.rotation = lerp_angle(visual.rotation, _loop_rotation, 1.0 - exp(-30.0 * delta))
 		return
 	var target_rot: float = 0.0
 	if is_on_floor():

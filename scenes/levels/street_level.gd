@@ -1,32 +1,51 @@
 extends Node2D
 ## Fase 1 — A Rua (tutorial). Roteiro em docs/roteiro_fase1.md.
-## Controla as cenas: abertura (poça da Ms Snowman), primeiro sorvete e o
-## final (ônibus vai embora e os agentes da CIA ligam para o chefe).
-## As outras conversas são DialogueTriggers espalhados pela fase.
+## O TERRENO é desenhado pelo usuário com tiles no nó "Terrain" (TileMapLayer).
+## Guia de como montar: docs/como_montar_fase.md.
+##
+## Este script se adapta ao mapa:
+## - limites da câmera e "morte por queda" saem do tamanho do que foi pintado no Terrain;
+## - a abertura (poça), a fala do primeiro sorvete e o final (ônibus + agentes da CIA)
+##   só acontecem se os nós existirem na cena (MsSnowmanPuddle, Bus, EndAgents, BusStopTrigger).
 
-const DEATH_Y := 1700.0
+## Quanto abaixo do fim do mapa o boneco morre (se cair para fora).
+const FALL_MARGIN := 300.0
 
 var _ending: bool = false
 var _first_ice_cream_done: bool = false
 
 @onready var player: Player = $Player
-@onready var bus: Node2D = $Props/Bus
-@onready var end_agents: Node2D = $EndAgents
-@onready var bus_stop_trigger: Area2D = $BusStopTrigger
+@onready var terrain: TileMapLayer = $Terrain
 @onready var end_screen: CanvasLayer = $EndScreen
 
 
 func _ready() -> void:
-	player.death_y = DEATH_Y
-	player.camera.limit_left = 0
-	player.camera.limit_right = 16520
-	player.camera.limit_bottom = 1450
-	for dog: Dog in [$Dog1, $Dog2]:
-		dog.death_y = DEATH_Y
+	_fit_to_map()
 	player.ice_creams_changed.connect(_on_ice_creams_changed)
-	bus_stop_trigger.body_entered.connect(_on_bus_stop_entered)
-	end_agents.visible = false
-	_play_intro.call_deferred()
+	var bus_stop := get_node_or_null("BusStopTrigger") as Area2D
+	if bus_stop:
+		bus_stop.body_entered.connect(_on_bus_stop_entered)
+	var end_agents := get_node_or_null("EndAgents") as Node2D
+	if end_agents:
+		end_agents.visible = false
+	if get_node_or_null("Props/MsSnowmanPuddle"):
+		_play_intro.call_deferred()
+
+
+## Câmera e altura de morte a partir do terreno pintado.
+func _fit_to_map() -> void:
+	var used: Rect2i = terrain.get_used_rect()
+	var tile: Vector2i = terrain.tile_set.tile_size
+	var left: float = used.position.x * tile.x
+	var right: float = used.end.x * tile.x
+	var bottom: float = used.end.y * tile.y
+	player.camera.limit_left = int(left)
+	player.camera.limit_right = int(right)
+	player.camera.limit_bottom = int(bottom)
+	player.death_y = bottom + FALL_MARGIN
+	for child in find_children("*", "", true, false):
+		if child is Dog:
+			(child as Dog).death_y = bottom + FALL_MARGIN
 
 
 func _play_intro() -> void:
@@ -52,23 +71,27 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 	await Dialogue.play("bus")
 
 	# Mr Snowman entra no ônibus e o ônibus vai embora.
+	var bus := get_node_or_null("Props/Bus") as Node2D
 	player.visual.visible = false
-	var bus_tween: Tween = create_tween()
-	bus_tween.tween_property(bus, "position:x", bus.position.x + 600.0, 3.0) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await bus_tween.finished
+	if bus:
+		var bus_tween: Tween = create_tween()
+		bus_tween.tween_property(bus, "position:x", bus.position.x + 600.0, 3.0) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await bus_tween.finished
 
 	# Os agentes da CIA chegam atrasados.
-	end_agents.visible = true
-	for agent: Npc in end_agents.get_children():
-		agent.walking = true
-	var agents_tween: Tween = create_tween()
-	agents_tween.tween_property(end_agents, "position:x", end_agents.position.x + 230.0, 2.5)
-	await agents_tween.finished
-	for agent: Npc in end_agents.get_children():
-		agent.walking = false
-	await get_tree().create_timer(0.5).timeout
-	await Dialogue.play("cia_call")
+	var end_agents := get_node_or_null("EndAgents") as Node2D
+	if end_agents:
+		end_agents.visible = true
+		for agent: Npc in end_agents.get_children():
+			agent.walking = true
+		var agents_tween: Tween = create_tween()
+		agents_tween.tween_property(end_agents, "position:x", end_agents.position.x + 230.0, 2.5)
+		await agents_tween.finished
+		for agent: Npc in end_agents.get_children():
+			agent.walking = false
+		await get_tree().create_timer(0.5).timeout
+		await Dialogue.play("cia_call")
 
 	end_screen.show_screen()
 	get_tree().paused = true

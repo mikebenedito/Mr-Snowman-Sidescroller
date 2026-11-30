@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kill_zone.gd" id="1_kill"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kill"]
+resource_local_to_scene = true
+size = Vector2(128, 32)
+
+[node name="KillZone" type="Area2D"]
+script = ExtResource("1_kill")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_kill")
+debug_color = Color(1, 0.1, 0.1, 0.4)
