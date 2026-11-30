@@ -91,6 +91,8 @@ var ice_creams_collected: int = 0
 var controls_enabled: bool = true
 ## Onde o boneco renasce. Os checkpoints atualizam isso.
 var spawn_position: Vector2
+## Para que lado o boneco olha ao renascer (1 = direita, -1 = esquerda).
+var spawn_facing: int = 1
 
 ## Quantos sorvetes tinha ao passar no último checkpoint (o contador volta para isso ao morrer).
 var _ice_creams_at_checkpoint: int = 0
@@ -229,6 +231,8 @@ func add_ice_cream() -> void:
 ## Salva o checkpoint: onde renascer e quantos sorvetes tinha neste momento.
 func set_checkpoint(pos: Vector2) -> void:
 	spawn_position = pos
+	# Renasce olhando para o lado em que estava indo (o mapa faz zigue-zague).
+	spawn_facing = facing
 	_ice_creams_at_checkpoint = ice_creams_collected
 	checkpoint_reached.emit()
 
@@ -281,6 +285,7 @@ func die() -> void:
 
 func respawn() -> void:
 	global_position = spawn_position
+	facing = spawn_facing
 	velocity = Vector2.ZERO
 	boost_timer = 0.0
 	is_dashing = false

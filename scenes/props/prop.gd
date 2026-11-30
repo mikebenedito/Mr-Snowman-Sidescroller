@@ -18,7 +18,15 @@ enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP }
 		queue_redraw()
 
 
+## Espelha o desenho (ex.: rampa virada para a esquerda, nos trechos em que o mapa vai para a esquerda).
+@export var flip_h: bool = false:
+	set(value):
+		flip_h = value
+		queue_redraw()
+
+
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if flip_h else 1.0, 1.0))
 	match kind:
 		Kind.HOUSE:
 			_draw_house()

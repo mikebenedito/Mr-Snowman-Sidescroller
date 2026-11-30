@@ -41,6 +41,7 @@ var _player: Player
 
 func _ready() -> void:
 	_start_position = global_position
+	facing = int(_chase_direction())
 	bite.hit.connect(_on_bite_hit)
 	_find_player.call_deferred()
 
@@ -58,6 +59,7 @@ func reset() -> void:
 	state = State.WAITING
 	_pause_timer = 0.0
 	bark_label.visible = false
+	facing = int(_chase_direction())
 
 
 func _physics_process(delta: float) -> void:
@@ -97,7 +99,8 @@ func _physics_process(delta: float) -> void:
 
 func _should_start() -> bool:
 	if start_marker:
-		return _player.global_position.x >= start_marker.global_position.x
+		# Funciona nas duas direções: "passou do marcador" no sentido da perseguição (início → cerca).
+		return (_player.global_position.x - start_marker.global_position.x) * _chase_direction() >= 0.0
 	return global_position.distance_to(_player.global_position) <= activation_distance
 
 

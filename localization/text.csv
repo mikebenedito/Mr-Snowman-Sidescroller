@@ -33,7 +33,8 @@ HINT_JUMP,W — Jump (hold to jump higher),W — Pular (segure para pular mais a
 HINT_SLOPE,Hold S on slopes to slide faster,Segure S nas ladeiras para deslizar mais rápido
 HINT_DASH,SPACE + A / D — Dash (recharges by itself),ESPAÇO + A / D — Dash (recarrega sozinho)
 HINT_SODA,Red soda can = speed boost!,Latinha vermelha de Soda = boost de velocidade!
-HINT_SLIDE,Running + S = SLIDE boost!,Correndo + S = SLIDE com boost!HINT_RAMP,Ramp + W = GIANT jump!,Rampa + W = pulo GIGANTE!
+HINT_SLIDE,Running + S = SLIDE boost!,Correndo + S = SLIDE com boost!
+HINT_RAMP,Ramp + W = GIANT jump!,Rampa + W = pulo GIGANTE!
 HINT_KEEP_MOVING,Keep moving to keep your speed!,Continue se movendo para manter a velocidade!
 SIGN_BUS,AIRPORT BUS →,ÔNIBUS AEROPORTO →
 LEVEL_COMPLETE,LEVEL COMPLETE!,FASE COMPLETA!

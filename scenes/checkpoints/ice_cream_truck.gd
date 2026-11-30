@@ -10,6 +10,12 @@ extends Area2D
 		active = value
 		queue_redraw()
 
+## Para que lado o caminhão está virado (a cabine fica na frente). -1 = esquerda.
+@export_enum("Direita:1", "Esquerda:-1") var facing: int = 1:
+	set(value):
+		facing = value
+		queue_redraw()
+
 var _time: float = 0.0
 
 
@@ -49,6 +55,7 @@ func _show_text(text: String) -> void:
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
 	var white := Color("f4f4f4")
 	var pink := Color("ff8fb1")
 	var dark := Color("2c3e50")

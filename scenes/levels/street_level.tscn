@@ -466,7 +466,8 @@ text = "HINT_SLIDE"
 label_settings = SubResource("LabelSettings_hint")
 horizontal_alignment = 1
 
-[node name="KeepMoving" type="Label" parent="Hints"]offset_left = 3090.0
+[node name="KeepMoving" type="Label" parent="Hints"]
+offset_left = 3090.0
 offset_top = 268.0
 offset_right = 3410.0
 offset_bottom = 284.0
