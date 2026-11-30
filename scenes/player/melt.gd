@@ -60,6 +60,8 @@ func ratio() -> float:
 func _change(amount: float) -> void:
 	if is_melted:
 		return
+	if amount < 0.0 and not GameSettings.melting_enabled:
+		return # Teste do mapa: derretimento desligado no menu de pausa.
 	health = clampf(health + amount, 0.0, max_health)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:

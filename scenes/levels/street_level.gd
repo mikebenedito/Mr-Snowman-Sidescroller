@@ -31,7 +31,7 @@ func _ready() -> void:
 	var end_agents := get_node_or_null("EndAgents") as Node2D
 	if end_agents:
 		end_agents.visible = false
-	if Settings.cutscenes_enabled and get_node_or_null("Props/MsSnowmanPuddle"):
+	if GameSettings.cutscenes_enabled and get_node_or_null("Props/MsSnowmanPuddle"):
 		_play_intro.call_deferred()
 
 
@@ -70,7 +70,7 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 	if _ending or not body is Player:
 		return
 	_ending = true
-	if not Settings.cutscenes_enabled:
+	if not GameSettings.cutscenes_enabled:
 		# Cenas desligadas: vai direto para a tela de fim.
 		end_screen.show_screen()
 		get_tree().paused = true

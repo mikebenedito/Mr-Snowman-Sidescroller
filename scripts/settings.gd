@@ -1,3 +1,4 @@
+class_name GameSettings
 extends Node
 ## Configurações globais do jogo (autoload "Settings").
 ## Por enquanto só o idioma. O menu (Fase 5) vai permitir trocar e salvar.
@@ -19,5 +20,9 @@ func set_language(code: String) -> void:
 
 ## Falas e cenas (abertura, gatilhos de fala, final com o ônibus).
 ## Desligado a pedido do usuário (2026-11-30) enquanto ele monta e testa o mapa.
-## Para religar: mudar para true.
-var cutscenes_enabled: bool = false
+## Para religar: mudar para true. (Variáveis "static": acessar como GameSettings.cutscenes_enabled.)
+static var cutscenes_enabled: bool = false
+
+## Só para testes do mapa: desligado = o boneco não perde vida (não derrete, ações e golpes não gastam).
+## Troca pelo menu de pausa (ESC). Cair em buraco continua matando.
+static var melting_enabled: bool = true

@@ -111,7 +111,7 @@ Aperte **F6** (roda a cena aberta) ou **F5** (roda o jogo todo). Salve com **Ctr
 - Para o loop: o boneco precisa chegar a **380+** de velocidade (descida antes e/ou Soda).
 
 ## Menu de pausa (ESC)
-Durante o jogo, **ESC** abre o menu: continuar, **voltar ao último checkpoint** (igual a morrer: sorvetes, cachorros e obstáculos voltam como estavam no checkpoint) ou **recomeçar do início**. Escolhe com W/S ou setas + Enter, ou com o mouse.
+Durante o jogo, **ESC** abre o menu: continuar, **derretimento ligado/desligado** (só para testar o mapa: desligado, o boneco não perde vida; buraco continua matando), **voltar ao último checkpoint** (igual a morrer: sorvetes, cachorros e obstáculos voltam como estavam no checkpoint) ou **recomeçar do início**. Escolhe com W/S ou setas + Enter, ou com o mouse.
 
 ## Falas e cenas desligadas
 Por enquanto as falas e cenas estão **desligadas** (o jogo começa direto e o ponto de ônibus vai direto para a tela de fim).

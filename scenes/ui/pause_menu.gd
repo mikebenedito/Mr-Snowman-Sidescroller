@@ -1,10 +1,11 @@
 extends CanvasLayer
 ## Menu de pausa (autoload "PauseMenu"). Abre com ESC (ação "pause").
-## Opções: continuar, voltar ao último checkpoint, recomeçar a fase do início.
+## Opções: continuar, ligar/desligar o derretimento (teste do mapa), voltar ao último checkpoint,
+## recomeçar a fase do início.
 ## Escolhe com W/S ou setas + Enter, ou com o mouse.
 ## Não abre durante falas, cenas (cutscenes) ou a tela de fim — nesses momentos o jogo já está parado.
 
-const OPTIONS := ["PAUSE_RESUME", "PAUSE_CHECKPOINT", "PAUSE_RESTART"]
+const OPTIONS := ["PAUSE_RESUME", "PAUSE_MELT", "PAUSE_CHECKPOINT", "PAUSE_RESTART"]
 const COLOR_NORMAL := Color("c9d6e3")
 const COLOR_SELECTED := Color("ffd34d")
 
@@ -31,12 +32,12 @@ func _build() -> void:
 	_root.add_child(shade)
 
 	var title := _make_label("PAUSE_TITLE", 20, Color.WHITE)
-	title.position = Vector2(0, 70)
+	title.position = Vector2(0, 60)
 	_root.add_child(title)
 
 	for i in OPTIONS.size():
-		var label := _make_label(OPTIONS[i], 11, COLOR_NORMAL)
-		label.position = Vector2(0, 118 + i * 22)
+		var label := _make_label(_option_key(i), 11, COLOR_NORMAL)
+		label.position = Vector2(0, 104 + i * 22)
 		label.mouse_filter = Control.MOUSE_FILTER_STOP
 		label.mouse_entered.connect(_select.bind(i))
 		label.gui_input.connect(_on_label_input.bind(i))
@@ -113,7 +114,7 @@ func _select(index: int) -> void:
 	for i in _labels.size():
 		var on: bool = i == _selected
 		_labels[i].add_theme_color_override("font_color", COLOR_SELECTED if on else COLOR_NORMAL)
-		_labels[i].text = ("> %s <" % tr(OPTIONS[i])) if on else OPTIONS[i]
+		_labels[i].text = ("> %s <" % tr(_option_key(i))) if on else _option_key(i)
 
 
 func _on_label_input(event: InputEvent, index: int) -> void:
@@ -126,6 +127,10 @@ func _confirm() -> void:
 	match OPTIONS[_selected]:
 		"PAUSE_RESUME":
 			_close()
+		"PAUSE_MELT":
+			# Só para testes do mapa. O menu continua aberto.
+			GameSettings.melting_enabled = not GameSettings.melting_enabled
+			_select(_selected)
 		"PAUSE_CHECKPOINT":
 			_close()
 			var player := _player()
@@ -135,3 +140,10 @@ func _confirm() -> void:
 		"PAUSE_RESTART":
 			_close()
 			get_tree().reload_current_scene()
+
+
+## Chave de texto da opção (a do derretimento mostra se está ligado ou desligado).
+func _option_key(i: int) -> String:
+	if OPTIONS[i] == "PAUSE_MELT":
+		return "PAUSE_MELT_ON" if GameSettings.melting_enabled else "PAUSE_MELT_OFF"
+	return OPTIONS[i]
