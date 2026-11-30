@@ -36,14 +36,15 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 ### Design atual (resumo)
 
 - **Ritmo:** gameplay rápido, inspirado em Sonic.
-- **Progressão das fases:** linear, estilo Metal Slug — o mapa vai em uma só direção e a fase termina no final.
+- **Progressão das fases:** linear (um caminho só) e a fase termina no final. A fase 1 faz **zigue-zague** (→ ← →) ligada por **loops** (ver esboço em `docs/mapa_fase1_esboco.png`).
+- **Atropelar:** acima de 300 px/s, lata de lixo e caixa de correio são derrubadas (perde só 20% da velocidade). Mais devagar, bloqueiam.
 - **Controles:**
   - **A / D** — andar para a esquerda / direita. O boneco **só anda quando o jogador aperta A ou D**, exceto em ladeiras, onde **desce sozinho**.
   - **W** — pular.
   - **S** — abaixar; em ladeira, faz **descer mais rápido**.
   - **Espaço + A ou D** — dash na direção escolhida. **Espaço sozinho não faz nada.** O dash funciona **no chão e no ar**.
 - **Resolução base:** **480x270** (pixel art), ampliada para a tela com escala inteira.
-- **Câmera:** por enquanto segue o boneco, que fica livre para ir e voltar no mapa. Decidir depois, conforme o design das fases, se trava como no Metal Slug.
+- **Câmera:** olha mais à frente quanto mais rápido (estilo Sonic; `camera_lookahead*` no `player.gd`). Segue o boneco, que fica livre para ir e voltar no mapa. Decidir depois, conforme o design das fases, se trava como no Metal Slug.
 - **Movimento:** o boneco tem uma **velocidade base**. Ganha **boost de velocidade temporário (dura X segundos)** ao:
   - descer morros/rampas;
   - passar por certos terrenos (ex.: água congelada);
@@ -184,9 +185,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 (Anotado em 2026-11-29, antes do usuário desligar o PC. Começar por aqui.)
 
 - O usuário vai trazer **novas decisões/ideias** — ouvir antes de mexer em qualquer coisa.
-- Ideia em espera: **câmera olhar mais à frente quanto mais rápido** (estilo Sonic). Usuário pediu para **deixar a câmera como está por enquanto**.
 - Ainda falta o usuário jogar e opinar sobre a **duração da fase** (robô termina em ~40 s de jogo; meta era 3–4 min com falas).
-- Lembrar o usuário de **deixar o repositório privado** no GitHub, se ainda não fez.
 
 ## Perguntas em aberto
 
@@ -233,5 +232,19 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-29** — Dash não depende mais de sorvete: recarrega em 2 s (continua custando 3%).
 - **2026-11-29** — Repositório do GitHub está público; recomendado ao usuário deixar privado (ele mesmo muda nas Settings). Steam: Godot é MIT (sem royalties, só incluir o aviso de licença nos créditos).
 - **2026-11-29** — Sem velocidade máxima (antes 480); velocidade extra cai aos poucos só no chão até a de corrida. Slide e dash gastam 10% de vida cada. Slide só no chão plano (sugestão do Claude, **aprovada pelo usuário**, para S na ladeira não gastar 10% sem querer). Câmera fica como está por enquanto. Churrasqueira após a rampa 2 movida para x=13150.
+- **2026-11-30** — Repositório do GitHub fica **público** por enquanto (decisão do usuário; não lembrar mais).
+- **2026-11-30** — Jogando, o usuário achou chato bater em obstáculos toda hora (vêm muito em cima, perde o embalo). Decidido:
+  - **Câmera olha mais à frente quanto mais rápido** (estilo Sonic). Sem zoom out.
+  - **Atropelar obstáculos pequenos** (lata de lixo, caixa de correio): rápido o suficiente → derruba e perde só um pouco de velocidade; devagar → bloqueia como hoje.
+  - **Mapa da fase 1 ~2x maior** (~33.000 px), com **mais rampas** e **mais de um caminho** (pela rua e **por cima das casas**).
+  - O usuário vai fazer um **esboço do mapa (imagem)** para um brainstorm antes de remontar a fase.
+- **2026-11-30** — Câmera e atropelar implementados; usuário testou e **aprovou o atropelar**. Valores: atropela a partir de 300 px/s (`knock_min_speed`), perde 20% (`knock_speed_loss`); obstáculo voa girando e volta quando o boneco morre. Câmera: olha à frente `velocity * 0.25` (máx. 170 px) + compensa o atraso da suavização (a 500 px/s vê ~370 px à frente; antes ~270).
+- **2026-11-30** — **Esboço do novo mapa da fase 1** (`docs/mapa_fase1_esboco.png`). Decidido:
+  - Mapa em **zigue-zague** (→ ← →), ligado por **loops**. Continua um caminho só. Isso substitui a regra antiga de "sempre numa direção".
+  - **Linha 1 (→):** início → 1º cachorro → descida com rampinha por cima de um buraco → trecho do carteiro com sobe e desce → "U" grande com rampa lançando para a plataforma do **1º caminhão** → buraco → **loop 1**, que desce na vertical para o **loop 2**.
+  - **Linha 2 (←):** sai do loop 2 indo para a esquerda → **2º caminhão (com os agentes da CIA)** → descidinha → pulo por cima de buraco → **2º cachorro** → ladeira longa → **loop 3**.
+  - **Linha 3 (→):** sai do loop 3 numa curva grande (half-pipe) para a direita → buraco → **3º caminhão** → buraco → penhasco com "U" fundo → rampa → **ônibus** (fim).
+  - **Loops tipo "trilho":** entrando rápido o bastante, o boneco segue a curva sozinho sem perder velocidade; devagar, não sobe e escorrega de volta. **Colocar bastante Soda antes e nos loops** para dar velocidade.
+  - **Caminho por cima das casas:** fica para uma próxima versão (o usuário vai desenhar depois).
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

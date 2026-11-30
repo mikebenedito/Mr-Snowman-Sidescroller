@@ -66,6 +66,15 @@ signal checkpoint_reached
 @export var invulnerable_time: float = 1.0 ## Segundos piscando sem levar dano depois de um golpe.
 @export var hurt_time: float = 0.3         ## Segundos sem controle durante o empurrão.
 
+@export_group("Atropelar")
+@export var knock_min_speed: float = 300.0 ## Acima dessa velocidade, atropela lata de lixo e caixa de correio.
+@export var knock_speed_loss: float = 0.2  ## Fração da velocidade perdida ao atropelar (0.2 = perde 20%).
+
+@export_group("Câmera")
+@export var camera_lookahead: float = 0.25      ## Quanto a câmera olha à frente por pixel/s de velocidade.
+@export var camera_lookahead_max: float = 170.0 ## Máximo que a câmera olha à frente (a tela tem 480 px).
+@export var camera_lookahead_speed: float = 3.0 ## Quão rápido a câmera ajusta o "olhar à frente".
+
 @export_group("Outros")
 @export var death_y: float = 1200.0 ## Se cair abaixo disso, morre (buraco).
 @export var min_visual_scale: float = 0.6 ## Tamanho do boneco quase derretido (1 = normal).
@@ -103,6 +112,8 @@ var _hurt_timer: float = 0.0
 var _invulnerable_timer: float = 0.0
 var _stand_height: float = 0.0
 var _crouch_height: float = 16.0
+## true no frame em que atropelou um obstáculo (ignora o "bateu na parede").
+var _knocked: bool = false
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var visual: Node2D = $Visual
@@ -149,11 +160,13 @@ func _physics_process(delta: float) -> void:
 		_apply_gravity(delta, on_floor)
 		_handle_jump()
 
+	var speed_before: float = velocity.x
 	move_and_slide()
 	_update_ramp_launch(delta)
+	_knocked = _try_knock_over(speed_before)
 
 	# Bateu num obstáculo andando: perde a velocidade de corrida acumulada.
-	if is_on_wall() and input_dir != 0 and signf(get_wall_normal().x) == -input_dir:
+	if not _knocked and is_on_wall() and input_dir != 0 and signf(get_wall_normal().x) == -input_dir:
 		_run_speed = base_speed
 
 	if global_position.y > death_y:
@@ -268,10 +281,27 @@ func respawn() -> void:
 	# Os sorvetes pegos depois do checkpoint voltam para o mapa, então saem do contador.
 	ice_creams_collected = _ice_creams_at_checkpoint
 	ice_creams_changed.emit(ice_creams_collected)
+	camera.offset.x = 0.0
 	camera.reset_smoothing()
 
 
 # --- Internos ---
+
+## Correndo rápido contra um obstáculo pequeno (lata de lixo, caixa de correio):
+## derruba ele e perde só um pouco de velocidade. Devagar, ele bloqueia normalmente.
+func _try_knock_over(speed_before: float) -> bool:
+	if absf(speed_before) < knock_min_speed:
+		return false
+	var knocked: bool = false
+	for i in get_slide_collision_count():
+		var obstacle := get_slide_collision(i).get_collider() as Obstacle
+		if obstacle and obstacle.can_be_knocked() and signf(obstacle.global_position.x - global_position.x) == signf(speed_before):
+			obstacle.knock_over(signf(speed_before))
+			knocked = true
+	if knocked:
+		velocity.x = speed_before * (1.0 - knock_speed_loss)
+	return knocked
+
 
 func _update_timers(delta: float, on_floor: bool) -> void:
 	if on_floor:
@@ -401,7 +431,7 @@ func _start_dash(dir: int) -> void:
 func _process_dash(delta: float) -> void:
 	_dash_timer -= delta
 	velocity.y = 0.0
-	if _dash_timer <= 0.0 or is_on_wall():
+	if _dash_timer <= 0.0 or (is_on_wall() and not _knocked):
 		is_dashing = false
 		boost_timer = momentum_hold_time
 
@@ -448,9 +478,13 @@ func _can_stand() -> bool:
 
 
 func _update_camera(delta: float) -> void:
-	# Câmera olha um pouco à frente na direção do movimento (jogo rápido).
-	var target: float = clampf(velocity.x * 0.25, -100.0, 100.0)
-	camera.offset.x = lerpf(camera.offset.x, target, 1.0 - exp(-3.0 * delta))
+	# Câmera olha à frente na direção do movimento: quanto mais rápido, mais longe (estilo Sonic).
+	var target: float = clampf(velocity.x * camera_lookahead, -camera_lookahead_max, camera_lookahead_max)
+	# A suavização deixa a câmera "atrasada" atrás do boneco em alta velocidade
+	# (atraso ≈ velocidade / smoothing). Compensa isso para o olhar à frente valer de verdade.
+	if camera.position_smoothing_enabled and camera.position_smoothing_speed > 0.0:
+		target += velocity.x / camera.position_smoothing_speed
+	camera.offset.x = lerpf(camera.offset.x, target, 1.0 - exp(-camera_lookahead_speed * delta))
 
 
 func _update_visual(delta: float) -> void:

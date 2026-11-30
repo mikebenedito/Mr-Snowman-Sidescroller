@@ -16,7 +16,59 @@ enum Kind { TRASH_CAN, MAILBOX, CAR, GRILL }
 		car_color = value
 		queue_redraw()
 
+## Lata de lixo e caixa de correio podem ser atropeladas pelo boneco em alta velocidade.
+@export var knockable: bool = true
+
 var _time: float = 0.0
+var _knocked: bool = false
+var _home_position: Vector2
+var _home_layer: int = 1
+var _tween: Tween
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
+	_home_position = position
+	_home_layer = collision_layer
+	# Se o boneco morrer, os obstáculos derrubados voltam para o lugar.
+	_connect_player.call_deferred()
+
+
+func _connect_player() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player:
+		player.died.connect(_restore)
+
+
+func can_be_knocked() -> bool:
+	return knockable and not _knocked and (kind == Kind.TRASH_CAN or kind == Kind.MAILBOX)
+
+
+## Derrubado pelo boneco: para de bloquear e sai voando girando para frente.
+func knock_over(dir: float) -> void:
+	_knocked = true
+	set_deferred("collision_layer", 0)
+	if _tween:
+		_tween.kill()
+	_tween = create_tween().set_parallel()
+	_tween.tween_property(self, "position:x", position.x + dir * 90.0, 0.6)
+	_tween.tween_property(self, "position:y", position.y - 30.0, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_tween.tween_property(self, "position:y", position.y + 40.0, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD).set_delay(0.25)
+	_tween.tween_property(self, "rotation", dir * TAU * 1.25, 0.6)
+	_tween.tween_property(self, "modulate:a", 0.0, 0.3).set_delay(0.3)
+
+
+func _restore() -> void:
+	if not _knocked:
+		return
+	if _tween:
+		_tween.kill()
+	_knocked = false
+	position = _home_position
+	rotation = 0.0
+	modulate.a = 1.0
+	set_deferred("collision_layer", _home_layer)
 
 
 func _process(delta: float) -> void:
