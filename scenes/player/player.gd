@@ -75,6 +75,9 @@ signal checkpoint_reached
 @export var camera_lookahead_max: float = 170.0 ## Máximo que a câmera olha à frente (a tela tem 480 px).
 @export var camera_lookahead_speed: float = 3.0 ## Quão rápido a câmera ajusta o "olhar à frente".
 
+@export_group("Loop")
+@export var loop_exit_hold: float = 1.0 ## Segundos que a velocidade fica travada depois de sair do loop (mesmo soltando A/D).
+
 @export_group("Outros")
 @export var death_y: float = 1200.0 ## Se cair abaixo disso, morre (buraco).
 @export var min_visual_scale: float = 0.6 ## Tamanho do boneco quase derretido (1 = normal).
@@ -114,6 +117,13 @@ var _stand_height: float = 0.0
 var _crouch_height: float = 16.0
 ## true no frame em que atropelou um obstáculo (ignora o "bateu na parede").
 var _knocked: bool = false
+## Loop em que o boneco está dando a volta agora (null = fora de loop).
+var _loop: SpeedLoop = null
+var _loop_offset: float = 0.0
+var _loop_speed: float = 0.0
+var _loop_rotation: float = 0.0
+## Depois de sair do loop: mantém a velocidade enquanto for > 0.
+var _loop_exit_timer: float = 0.0
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var visual: Node2D = $Visual
@@ -139,6 +149,12 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta, on_floor)
 	if input_dir != 0:
 		facing = input_dir
+
+	if _loop:
+		_process_loop(delta)
+		_update_camera(delta)
+		_update_visual(delta)
+		return
 
 	# Dash: Espaço + A ou D. Espaço sozinho não faz nada. Recarrega sozinho.
 	if controls_enabled and Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash() and _hurt_timer <= 0.0:
@@ -275,6 +291,8 @@ func respawn() -> void:
 	_hurt_timer = 0.0
 	_invulnerable_timer = 0.0
 	_ramp_lift = 0.0
+	_loop = null
+	_loop_exit_timer = 0.0
 	_set_crouch(false)
 	melt.reset()
 	refill_dash() # Renasce com o dash pronto.
@@ -285,7 +303,37 @@ func respawn() -> void:
 	camera.reset_smoothing()
 
 
+## Começa a dar a volta num loop (chamado pelo SpeedLoop). Mantém a velocidade de entrada.
+func start_loop(loop: SpeedLoop, offset: float, speed: float) -> void:
+	_loop = loop
+	_loop_offset = offset
+	_loop_speed = speed
+	is_dashing = false
+	_slide_timer = 0.0
+	_set_crouch(false)
+
+
+func is_on_loop() -> bool:
+	return _loop != null
+
+
 # --- Internos ---
+
+## Segue o caminho do loop sozinho; no fim, solta o boneco com a mesma velocidade.
+func _process_loop(delta: float) -> void:
+	_loop_offset += _loop_speed * delta
+	var tangent: Vector2 = _loop.tangent_at(_loop_offset)
+	velocity = tangent * _loop_speed
+	if _loop_offset >= _loop.length():
+		global_position = _loop.point_at(_loop.length())
+		_loop_exit_timer = loop_exit_hold
+		boost_timer = maxf(boost_timer, loop_exit_hold + momentum_hold_time)
+		_loop = null
+		return
+	global_position = _loop.point_at(_loop_offset)
+	# Pés no trilho, cabeça para o centro do loop.
+	_loop_rotation = (tangent * signf(_loop.direction)).angle()
+
 
 ## Correndo rápido contra um obstáculo pequeno (lata de lixo, caixa de correio):
 ## derruba ele e perde só um pouco de velocidade. Devagar, ele bloqueia normalmente.
@@ -320,9 +368,14 @@ func _update_timers(delta: float, on_floor: bool) -> void:
 	_slide_timer = maxf(_slide_timer - delta, 0.0)
 	_slide_cooldown_timer = maxf(_slide_cooldown_timer - delta, 0.0)
 	_slide_fade_timer = maxf(_slide_fade_timer - delta, 0.0)
+	_loop_exit_timer = maxf(_loop_exit_timer - delta, 0.0)
 
 
 func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
+	# Acabou de sair do loop: mantém a velocidade (só freia se o jogador apertar para o outro lado).
+	if _loop_exit_timer > 0.0 and input_dir != -int(signf(velocity.x)):
+		return
+
 	var floor_normal: Vector2 = get_floor_normal() if on_floor else Vector2.UP
 	var on_slope: bool = on_floor and absf(floor_normal.x) >= min_slope
 
@@ -479,10 +532,12 @@ func _can_stand() -> bool:
 
 func _update_camera(delta: float) -> void:
 	# Câmera olha à frente na direção do movimento: quanto mais rápido, mais longe (estilo Sonic).
-	var target: float = clampf(velocity.x * camera_lookahead, -camera_lookahead_max, camera_lookahead_max)
+	# No loop, continua olhando para onde o loop leva (senão a câmera balança no topo da volta).
+	var speed_x: float = _loop_speed * _loop.direction if _loop else velocity.x
+	var target: float = clampf(speed_x * camera_lookahead, -camera_lookahead_max, camera_lookahead_max)
 	# A suavização deixa a câmera "atrasada" atrás do boneco em alta velocidade
 	# (atraso ≈ velocidade / smoothing). Compensa isso para o olhar à frente valer de verdade.
-	if camera.position_smoothing_enabled and camera.position_smoothing_speed > 0.0:
+	if not _loop and camera.position_smoothing_enabled and camera.position_smoothing_speed > 0.0:
 		target += velocity.x / camera.position_smoothing_speed
 	camera.offset.x = lerpf(camera.offset.x, target, 1.0 - exp(-camera_lookahead_speed * delta))
 
@@ -507,6 +562,9 @@ func _update_visual(delta: float) -> void:
 	visual.modulate.a = 0.25 if blink else 1.0
 
 	# Inclina o boneco junto com a ladeira.
+	if _loop:
+		visual.rotation = _loop_rotation
+		return
 	var target_rot: float = 0.0
 	if is_on_floor():
 		target_rot = get_floor_normal().angle() + PI / 2.0

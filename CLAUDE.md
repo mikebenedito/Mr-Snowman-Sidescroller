@@ -135,6 +135,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/obstacles/` — `obstacle.gd` (`Obstacle`, desenha pelo `kind`) + cenas `trash_can`, `mailbox`, `car` (plataforma), `grill` (com `Hazard` "Heat"). `fence.gd` = cerca visual usada como `stop_marker` do cachorro.
 - `scenes/checkpoints/ice_cream_truck.tscn` + `.gd` — `IceCreamTruck`: checkpoint (`Player.set_checkpoint()`, enche vida, `refill_dash()`). Luz verde quando ativo.
 - Player tem `take_hit(dano, from_x, knockback)` + invulnerabilidade piscando; sinal `hurt`.
+- `scenes/rails/speed_loop.tscn` + `.gd` — `SpeedLoop`: loop "trilho" 360°. Origem = no chão, na entrada. `direction` (1 = entra indo para a direita, -1 = esquerda), `radius` (80), `min_speed` (380), `exit_shift`, `block_angle` (60°, parte sólida da entrada), `slide_back_speed` (220). Rápido o bastante → `Player.start_loop()` e o boneco segue a curva com a velocidade de entrada (`_process_loop`, sem física), sai do outro lado **mantendo a velocidade por `loop_exit_hold` (1 s), mesmo soltando A/D** (pedido do usuário; só freia se apertar para o lado contrário), depois o embalo normal. Lento → sobe um pedaço da parte sólida e é empurrado de volta. O chão embaixo é da fase. Desenha a pista sozinho. Teste na `test_level` (x=5000, com Soda antes).
 - `scripts/terrain.gd` — `Terrain`: chão/plataforma que se desenha a partir do `CollisionPolygon2D` filho.
 - `scenes/levels/test_level.tscn` — fase de teste do movimento, com painel de debug (velocidade, embalo, dash).
 
@@ -246,5 +247,6 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
   - **Linha 3 (→):** sai do loop 3 numa curva grande (half-pipe) para a direita → buraco → **3º caminhão** → buraco → penhasco com "U" fundo → rampa → **ônibus** (fim).
   - **Loops tipo "trilho":** entrando rápido o bastante, o boneco segue a curva sozinho sem perder velocidade; devagar, não sobe e escorrega de volta. **Colocar bastante Soda antes e nos loops** para dar velocidade.
   - **Caminho por cima das casas:** fica para uma próxima versão (o usuário vai desenhar depois).
+  - Ordem combinada: (1) loop trilho na `test_level` ✅ feito (testado por simulação: dá a volta a partir de 380 px/s, nas duas direções; lento escorrega de volta) → (2) adaptar cachorro/dicas/caminhão para a direção esquerda → (3) remontar a fase da rua seguindo o esboço, linha por linha.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.
