@@ -21,6 +21,7 @@ var _first_ice_cream_done: bool = false
 @onready var player: Player = $Player
 @onready var terrain: TileMapLayer = $Terrain
 @onready var end_screen: CanvasLayer = $EndScreen
+@onready var hud: Hud = $HUD
 
 
 func _ready() -> void:
@@ -75,9 +76,10 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 	if _ending or not body is Player:
 		return
 	_ending = true
+	hud.stop_timer() # O tempo da fase para ao chegar no ponto de ônibus.
 	if not GameSettings.cutscenes_enabled:
 		# Cenas desligadas: vai direto para a tela de fim.
-		end_screen.show_screen()
+		end_screen.show_screen(hud.elapsed_time, hud.deaths)
 		get_tree().paused = true
 		return
 	player.set_cutscene_mode(true)
@@ -106,5 +108,5 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 		await get_tree().create_timer(0.5).timeout
 		await Dialogue.play("cia_call")
 
-	end_screen.show_screen()
+	end_screen.show_screen(hud.elapsed_time, hud.deaths)
 	get_tree().paused = true

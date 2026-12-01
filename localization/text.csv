@@ -50,3 +50,5 @@ PAUSE_RESTART,Restart from the beginning,Recomeçar do início
 PAUSE_HELP,ESC — resume,ESC — continuar
 PAUSE_MELT_ON,Melting: ON (test),Derretimento: LIGADO (teste)
 PAUSE_MELT_OFF,Melting: OFF (test),Derretimento: DESLIGADO (teste)
+STATS_TIME,Time: %s,Tempo: %s
+STATS_DEATHS,Deaths: %d,Mortes: %d

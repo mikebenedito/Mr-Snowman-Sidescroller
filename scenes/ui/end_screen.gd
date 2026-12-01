@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Tela de fim de fase: "Fase completa / Continua...". Enter recomeça.
+## Tela de fim de fase: "Fase completa / Continua...", tempo e mortes. Enter recomeça.
 ## (O menu de verdade vem na Fase 5.)
 
 ## Segundos antes de aceitar Enter (para o Enter que fechou a última fala não pular a tela).
@@ -13,7 +13,11 @@ func _ready() -> void:
 	visible = false
 
 
-func show_screen() -> void:
+## Mostra a tela com o tempo da fase e o número de mortes.
+func show_screen(time_seconds: float = 0.0, deaths: int = 0) -> void:
+	$Root/Stats.text = "%s     %s" % [
+		tr("STATS_TIME") % Hud.format_time(time_seconds),
+		tr("STATS_DEATHS") % deaths]
 	visible = true
 	_shown_time = 0.0
 	$Root.modulate.a = 0.0
