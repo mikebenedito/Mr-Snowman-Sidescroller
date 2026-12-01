@@ -14,6 +14,11 @@ const FALL_MARGIN := 300.0
 ## Ligado: a câmera segue o boneco para qualquer lugar, mesmo fora do que foi pintado (bom enquanto monta o mapa).
 ## Desligado: a câmera para nas bordas do mapa pintado (não mostra o "vazio" de fora). Desligar quando a fase estiver pronta.
 @export var camera_follow_everywhere: bool = true
+## Final: quanto os agentes da CIA andam até o ponto de ônibus (negativo = vêm da direita para a esquerda).
+@export var end_agents_walk: float = 230.0
+## A fala do 1º sorvete só acontece com o boneco à direita deste ponto (ex.: a cerca do 1º cachorro).
+## Vazio = no primeiro sorvete que pegar.
+@export var first_ice_cream_after: Node2D
 
 var _ending: bool = false
 var _first_ice_cream_done: bool = false
@@ -66,7 +71,11 @@ func _play_intro() -> void:
 
 
 func _on_ice_creams_changed(count: int) -> void:
-	if count >= 1 and not _first_ice_cream_done:
+	# A fala do sorvete só toca no primeiro sorvete pego DEPOIS de fugir do 1º cachorro
+	# (passar de `first_ice_cream_after`, a cerca dele). Pedido do usuário: poça → derretendo → cachorro → sorvete.
+	var escaped: bool = first_ice_cream_after == null \
+			or player.global_position.x >= first_ice_cream_after.global_position.x
+	if count >= 1 and escaped and not _first_ice_cream_done:
 		_first_ice_cream_done = true
 		await get_tree().create_timer(0.4).timeout
 		Dialogue.play("first_ice_cream")
@@ -98,10 +107,12 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 	var end_agents := get_node_or_null("EndAgents") as Node2D
 	if end_agents:
 		end_agents.visible = true
+		end_agents.modulate.a = 0.0 # Aparecem suavemente (chegam do canto da plataforma).
+		create_tween().tween_property(end_agents, "modulate:a", 1.0, 0.6)
 		for agent: Npc in end_agents.get_children():
 			agent.walking = true
 		var agents_tween: Tween = create_tween()
-		agents_tween.tween_property(end_agents, "position:x", end_agents.position.x + 230.0, 2.5)
+		agents_tween.tween_property(end_agents, "position:x", end_agents.position.x + end_agents_walk, 2.5)
 		await agents_tween.finished
 		for agent: Npc in end_agents.get_children():
 			agent.walking = false

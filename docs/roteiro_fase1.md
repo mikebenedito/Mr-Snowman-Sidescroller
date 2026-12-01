@@ -43,3 +43,8 @@ Montada em `scenes/levels/street_level.tscn`. Falas em `localization/text.csv` (
 | 2ª perseguição | Sorvete de morango (boost) para escapar |
 | Caminhão de sorvete da CIA | Checkpoint |
 
+
+## Mapa novo do usuário (2026-12-01)
+
+Falas religadas no mapa montado pelo usuário com tiles:
+- Abertura (poça) → **Derretendo** (x=270) → **1º cachorro** (x=520) → 1º sorvete depois da cerca do cachorro (fala automática) → caminhão 2 → **carteiro** (x=1790; no fim o cachorro late e o 2º cachorro aparece) → placas do ônibus pelo caminho → **agentes da CIA no último caminhão** (x≈100, linha de baixo, falas sem pausar) → **ponto de ônibus** no fim (x≈3330) → agentes chegam e ligam para o chefe.

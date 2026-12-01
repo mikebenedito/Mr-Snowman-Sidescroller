@@ -3,6 +3,9 @@ extends CharacterBody2D
 ## Cachorro: fica esperando até o Mr Snowman passar do marcador de início,
 ## aí persegue e morde. Não pode ser vencido — para de perseguir quando chega
 ## no marcador de fim (ex.: uma cerca). Pula obstáculos e buracos pequenos sozinho.
+## - Com `follow_up_platforms` ligado, também SOBE atrás do boneco: guarda onde ele pisou
+##   ("pegadas") e pula de plataforma em plataforma pelo mesmo caminho. Nesse modo o
+##   `stop_marker` pode ficar em cima de uma plataforma: o cachorro para ao pisar nela.
 ## - Se cair num buraco, reaparece atrás do Mr Snowman e continua perseguindo.
 ## - Se o Mr Snowman morrer, o cachorro volta para onde começou e espera de novo.
 
@@ -27,8 +30,23 @@ enum State { WAITING, CHASING, STOPPED }
 @export var respawn_distance: float = 280.0 ## Distância atrás do jogador onde o cachorro reaparece.
 @export var respawn_delay: float = 1.2 ## Segundos parado depois de reaparecer (vantagem para o jogador).
 
+@export_group("Subir plataformas")
+## Liga: o cachorro segue o boneco para cima, pulando nas plataformas onde ele pisou.
+@export var follow_up_platforms: bool = false
+## Distância horizontal máxima para pular até a próxima plataforma.
+@export var climb_jump_reach: float = 110.0
+## Folga em cima da plataforma no pulo (px acima dela no ponto mais alto).
+@export var climb_jump_clearance: float = 24.0
+@export_group("")
+
 var state: State = State.WAITING
 var facing: int = 1
+
+## Lugares onde o boneco pisou (aterrissou) desde que o cachorro foi ativado, em ordem.
+var _footholds: Array[Vector2] = []
+var _player_was_on_floor: bool = true
+## Em um pulo calculado para uma plataforma (não mexe no x até aterrissar).
+var _climb_jumping: bool = false
 
 var _start_position: Vector2
 var _start_timer: float = -1.0 ## -1 = o boneco ainda não passou; senão, conta até start_delay.
@@ -62,6 +80,8 @@ func reset() -> void:
 	state = State.WAITING
 	_pause_timer = 0.0
 	_start_timer = -1.0
+	_footholds.clear()
+	_climb_jumping = false
 	visible = true
 	bark_label.visible = false
 	facing = int(_chase_direction())
@@ -72,6 +92,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_on_floor():
 		velocity.y = minf(velocity.y + gravity * delta, 600.0)
+	elif _climb_jumping and velocity.y >= 0.0:
+		_climb_jumping = false
+	_record_footholds()
 
 	match state:
 		State.WAITING:
@@ -118,15 +141,28 @@ func _chase(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 		return
 
-	var dx: float = _player.global_position.x - global_position.x
+	if _is_past_stop(global_position.x):
+		_stop_at_fence()
+		return
+
+	# No meio de um pulo para uma plataforma: deixa o pulo seguir.
+	if _climb_jumping:
+		return
+
+	# Subindo atrás do boneco: vai para a próxima "pegada" mais alta e pula até ela.
+	var climb_target: Variant = _next_climb_target()
+	var target_x: float = _player.global_position.x
+	if climb_target != null:
+		target_x = (climb_target as Vector2).x
+		if is_on_floor() and absf(target_x - global_position.x) <= climb_jump_reach:
+			_jump_to(climb_target as Vector2)
+			return
+
+	var dx: float = target_x - global_position.x
 	var dir: int = int(signf(dx)) if absf(dx) > 4.0 else 0
 	if dir != 0:
 		facing = dir
 	velocity.x = move_toward(velocity.x, dir * run_speed, acceleration * delta)
-
-	if _is_past_stop(global_position.x):
-		_stop_at_fence()
-		return
 
 	# Pula obstáculos (parede na frente) e buracos (sem chão na frente).
 	if is_on_floor() and dir != 0:
@@ -144,9 +180,57 @@ func _chase_direction() -> float:
 	return 1.0
 
 
+## Guarda onde o boneco aterrissou (só depois que o cachorro foi ativado).
+func _record_footholds() -> void:
+	var on_floor: bool = _player.is_on_floor()
+	if follow_up_platforms and on_floor and not _player_was_on_floor \
+			and (state == State.CHASING or _start_timer >= 0.0):
+		var spot: Vector2 = _player.global_position
+		if _footholds.is_empty() or _footholds[-1].distance_to(spot) > 8.0:
+			_footholds.append(spot)
+			if _footholds.size() > 32:
+				_footholds.pop_front()
+	_player_was_on_floor = on_floor
+
+
+## Próxima pegada mais alta que o cachorro (ou null se não precisa subir).
+## Pegadas da mesma altura ou mais baixas são descartadas (a perseguição normal resolve).
+func _next_climb_target() -> Variant:
+	if not follow_up_platforms:
+		return null
+	while not _footholds.is_empty():
+		var spot: Vector2 = _footholds[0]
+		if spot.y < global_position.y - 20.0:
+			return spot
+		if not is_on_floor():
+			return null # Decide quando pisar de novo.
+		_footholds.pop_front()
+	return null
+
+
+## Pulo calculado para cair em cima do ponto `spot` (um pouco acima, por causa da folga).
+func _jump_to(spot: Vector2) -> void:
+	var height: float = global_position.y - spot.y + climb_jump_clearance
+	var vy: float = -sqrt(2.0 * gravity * height)
+	var time: float = -vy / gravity + sqrt(2.0 * climb_jump_clearance / gravity)
+	var dx: float = spot.x - global_position.x
+	velocity = Vector2(clampf(dx / time, -run_speed * 1.5, run_speed * 1.5), vy)
+	if absf(dx) > 4.0:
+		facing = int(signf(dx))
+	_climb_jumping = true
+
+
 func _is_past_stop(x: float) -> bool:
 	if stop_marker == null:
 		return false
+	if follow_up_platforms:
+		# Marcador em cima de uma plataforma: para ao pisar nela (ou se já estiver mais alto, perto dela).
+		if not is_on_floor():
+			return false
+		var to_marker: Vector2 = stop_marker.global_position - global_position
+		if absf(to_marker.y) <= 24.0 and absf(to_marker.x) <= 40.0:
+			return true
+		return to_marker.y > 24.0 and absf(to_marker.x) <= 200.0
 	var stop_x: float = stop_marker.global_position.x
 	if _start_position.x < stop_x:
 		return x >= stop_x
@@ -155,7 +239,8 @@ func _is_past_stop(x: float) -> bool:
 
 func _stop_at_fence() -> void:
 	state = State.STOPPED
-	global_position.x = stop_marker.global_position.x
+	if not follow_up_platforms: # Na plataforma não "puxa" o cachorro (podia tirá-lo de cima dela).
+		global_position.x = stop_marker.global_position.x
 	velocity.x = 0.0
 	bark_label.visible = true
 
@@ -190,6 +275,7 @@ func _appear_behind_player() -> void:
 	velocity = Vector2.ZERO
 	state = State.CHASING
 	_pause_timer = respawn_delay
+	_climb_jumping = false
 	bark_label.visible = false
 
 

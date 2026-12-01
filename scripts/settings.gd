@@ -19,9 +19,9 @@ func set_language(code: String) -> void:
 
 
 ## Falas e cenas (abertura, gatilhos de fala, final com o ônibus).
-## Desligado a pedido do usuário (2026-11-30) enquanto ele monta e testa o mapa.
-## Para religar: mudar para true. (Variáveis "static": acessar como GameSettings.cutscenes_enabled.)
-static var cutscenes_enabled: bool = false
+## Ficou desligado enquanto o usuário montava o mapa (2026-11-30); religado em 2026-12-01.
+## Para desligar (testar o mapa sem falas): mudar para false. (Variáveis "static": acessar como GameSettings.cutscenes_enabled.)
+static var cutscenes_enabled: bool = true
 
 ## Só para testes do mapa: desligado = o boneco não perde vida (não derrete, ações e golpes não gastam).
 ## Troca pelo menu de pausa (ESC). Cair em buraco continua matando.

@@ -71,7 +71,7 @@ No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene*
 | Zona de queda (fundo de buraco) | `scenes/level_parts/kill_zone.tscn` | KillZones | tamanho no `CollisionShape2D` → `Shape` → `Size` |
 | Fala quando passa | `scenes/level_parts/dialogue_trigger.tscn` | Triggers | `dialogue_id`, `pause_game` |
 | Dica na tela | `scenes/level_parts/hint.tscn` | Hints | `text` = chave (ex.: `HINT_JUMP`) |
-| Cachorro | `scenes/enemies/dog.tscn` | Enemies | `start_marker`, `stop_marker`, `hidden_until_start` |
+| Cachorro | `scenes/enemies/dog.tscn` | Enemies | `start_marker`, `stop_marker`, `hidden_until_start`, `follow_up_platforms` |
 | Cerca (onde o cachorro para) | `scenes/level_parts/fence.tscn` | Enemies | — |
 | Cenário (casa, poça, placa, cone, rampa de madeira, ônibus, ponto) | `scenes/level_parts/prop.tscn` | Props | `kind`, `flip_h` |
 | Pessoa (carteiro, agentes, motorista) | `scenes/level_parts/npc.tscn` | NPCs | `kind`, `facing`, `holding_ice_cream` |
@@ -84,6 +84,8 @@ No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene*
 3. Arraste a `fence.tscn` para onde ele deve parar.
 4. Selecione o cachorro e, no Inspetor, ligue `start_marker` no Marker2D e `stop_marker` na cerca.
 Funciona para a direita e para a esquerda (o cachorro corre do início em direção à cerca).
+
+**Cachorro que sobe atrás do boneco:** no Inspetor, em *Subir plataformas*, ligue `follow_up_platforms`. Ele guarda onde o boneco pisou e pula de plataforma em plataforma pelo mesmo caminho. Nesse modo o `stop_marker` pode ser um **Marker2D em cima de uma plataforma** (no lugar da cerca): o cachorro para ao pisar nela (ou se chegar mais alto, perto dela). Ex.: `Dog3` aparece depois do carteiro (`DogStartAfterMailman` + `hidden_until_start`) e para em `DogStopPlatform2`.
 
 ### Buracos
 Embaixo de todo buraco, coloque uma **zona de queda** (`kill_zone.tscn`) cobrindo a largura do buraco, um pouco abaixo do chão.

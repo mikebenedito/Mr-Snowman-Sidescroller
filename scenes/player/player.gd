@@ -285,7 +285,8 @@ func acceleration_multiplier() -> float:
 ## Leva um golpe: perde vida, é empurrado para longe de `from_x` e fica
 ## invulnerável por um tempo. Retorna false se estava invulnerável.
 func take_hit(damage: float, from_x: float, knockback: Vector2) -> bool:
-	if _invulnerable_timer > 0.0 or melt.is_melted:
+	# Durante cenas (cutscenes) nada machuca nem empurra o boneco (ex.: cachorro chegando no final).
+	if _invulnerable_timer > 0.0 or melt.is_melted or not controls_enabled:
 		return false
 	var dir: float = signf(global_position.x - from_x)
 	if dir == 0.0:
