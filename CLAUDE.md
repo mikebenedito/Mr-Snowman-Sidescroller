@@ -71,7 +71,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Churrasqueira:** encostar tira **5% de vida + empurrão**.
 - **Obstáculos:** latas de lixo e caixas de correio bloqueiam (pular); **carros servem de plataforma**; **churrasqueira queima** (encostar derrete mais rápido). **Buracos = bueiros abertos/obras.**
 - **Tutorial:** cada trecho ensina uma mecânica (tabela em `docs/roteiro_fase1.md`), com **dicas de tecla na tela**.
-- **Ao renascer no checkpoint:** os **sorvetes voltam**, o boneco **renasce com dash** e o **cachorro volta a perseguir** (reaparece atrás do jogador, se o checkpoint estiver no trecho de perseguição dele).
+- **Ao renascer no checkpoint:** os **sorvetes voltam**, o boneco **renasce com dash** e **todos os cachorros voltam para onde começaram**, esperando de novo (decisão de 2026-12-01; antes reapareciam atrás do jogador).
 - **Fluidez:** obstáculos com espaço suficiente entre si; nada logo depois do fim de uma ladeira nem logo antes de um buraco.
 - **Rampas (kicker):** descida → rampa para cima → buraco grande. Sair da rampa lança o boneco para cima; **rampa + pulo = pulo gigante**.
 - **Vários caminhões de sorvete (checkpoints)** ao longo da fase; só o do meio tem os agentes da CIA.
@@ -133,7 +133,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/ui/hud.tscn` + `hud.gd` — HUD: termômetro (`thermometer.gd`), indicador de dash (`dash_indicator.gd`, floco de neve), contador de sorvetes. Acha o Player pelo grupo `"player"`.
 - `scripts/hazard.gd` — `Hazard` (Area2D): machuca o boneco ao encostar (`damage`, `knockback`), repete quando a invulnerabilidade acaba. Usado na mordida e na churrasqueira.
 - `scripts/kill_zone.gd` — `KillZone` (Area2D, mask Player + inimigos): fundo de buraco. Player → `die()`; cachorro → `fell_in_hole()` (reaparece atrás). Necessário porque as linhas do mapa ficam empilhadas (cair não pode levar à linha de baixo).
-- `scenes/enemies/dog.tscn` + `dog.gd` — `Dog`: espera → persegue quando o Player passa do `start_marker` → para no `stop_marker` (cerca) latindo. Pula obstáculos/buracos com 2 RayCasts. Quando o Player morre ou o cachorro cai num buraco, reaparece atrás do Player (ver "Derretimento e sorvetes").
+- `scenes/enemies/dog.tscn` + `dog.gd` — `Dog`: espera → persegue 0,5 s depois que o Player passa do `start_marker` (ou do próprio cachorro, se vazio) → para no `stop_marker` (cerca) latindo. Pula obstáculos/buracos com 2 RayCasts. Quando o Player morre, volta para a posição inicial; se o cachorro cai num buraco, reaparece atrás do Player (ver "Derretimento e sorvetes").
 - `scenes/obstacles/` — `obstacle.gd` (`Obstacle`, desenha pelo `kind`) + cenas `trash_can`, `mailbox`, `car` (plataforma), `grill` (com `Hazard` "Heat"). `fence.gd` = cerca visual usada como `stop_marker` do cachorro.
 - `scenes/checkpoints/ice_cream_truck.tscn` + `.gd` — `IceCreamTruck`: checkpoint (`Player.set_checkpoint()`, enche vida, `refill_dash()`). Luz verde quando ativo.
 - Player tem `take_hit(dano, from_x, knockback)` + invulnerabilidade piscando; sinal `hurt`.
@@ -177,7 +177,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - Fase 1 tem 13 sorvetes de chocolate + 3 latinhas de Soda.
 - Boneco encolhe até 60% do tamanho (visual). Termômetro: azul (cheio) → amarelo → vermelho, pisca abaixo de 25%.
 - Morrer (derreter ou cair) → renasce em `spawn_position` com vida cheia **e dash carregado**. Voltam **só os sorvetes pegos depois do último checkpoint** (os de antes ficam garantidos), e o **contador de sorvetes volta ao valor que tinha no checkpoint** (`Player.set_checkpoint()` salva posição + contagem e emite `checkpoint_reached`). Assim o total nunca passa do número de sorvetes do mapa (fase 1: 13). Vale para todos os coletáveis (`Pickup`).
-- Cachorro ao renascer: checkpoint antes do início da perseguição → espera de novo; dentro do trecho → reaparece 280 px atrás e corre depois de 1,2 s; depois da cerca → some. Se o cachorro cair num buraco, reaparece atrás do jogador.
+- Cachorro quando o jogador morre: **sempre volta para a posição inicial e espera** (`Dog.reset()`), mesmo que já estivesse parado na cerca. Se o jogador renascer já depois do cachorro (na mesma altura), ele começa a correr 0,5 s depois. Se o cachorro cair num buraco, reaparece atrás do jogador.
 
 ## Plano em fases
 
@@ -268,5 +268,9 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-11-30** — Usuário achou o mapa da linha 1 "estranho" (não era o que imaginava) e decidiu **montar o mapa ele mesmo com tiles**. Claude criou: tiles 16x16 com todos os tipos de ladeira/curva (cores bem diferentes), fase nova do zero, cenas de objetos para arrastar e o guia `docs/como_montar_fase.md`. Testado por simulação: pista com todas as peças sem enganchar (maior perda num quadro: 9), vale grande lança o boneco por cima de um buraco de 128 px. A linha 1 montada pelo Claude foi descartada. **Papel do Claude agora:** dar suporte (peças/objetos novos, ajustes, bugs) enquanto o usuário monta.
 - **2026-11-30** — Usuário montou a primeira parte do mapa (commit b8ffe65). Pediu **loop feito tile por tile com colisão**, dando a volta com a própria velocidade + SpeedLoop para completar: os anéis de loop automático sem colisão foram **apagados** e trocados pelos 4 quartos com colisão (ver "Tiles do terreno"). Camadas de física 5 e 6 = quartos de baixo do loop.
 - **2026-11-30** — Pulinho no fim da rampa = lançamento 1,5x da rampa que acaba no vazio → agora natural (1,0), escolha do usuário. Usuário quer **meio-loops** e curvas livres: escolheu **física estilo Sonic** (gruda em curvas íngremes com velocidade) em vez de só trilho.
+- **2026-12-01** — Usuário terminou de montar a fase 1. Claude testou trecho por trecho por simulação: dá para chegar ao ônibus. Três descidas só passam segurando **S** (rampa do topo → caixa das churrasqueiras, rampa → telhado na linha 2, última rampa → ônibus). Pendências sugeridas: dicas "segure S", quina que prende em x≈500 (linha 2), testar com derretimento e cachorros.
+- **2026-12-01** — Cachorros param nas cercas (pedido do usuário). Cada `Dog` tem `stop_marker` ligado a uma cerca (`DogStopFence1..4`); posições das cercas 1, 3 e 4 escolhidas pelo Claude (780, 2010 e 550), o usuário pode arrastar. Ao ligar no `.tscn` à mão, o nó precisa de `node_paths=PackedStringArray("stop_marker")`.
+- **2026-12-01** — Quando o jogador morre, os cachorros sempre voltam para a posição inicial (pedido do usuário).
+- **2026-12-01** — Cachorro só começa a perseguir **0,5 s depois que o boneco passa por ele** (`start_delay`). Sem `start_marker`, "passar" = cruzar o x do cachorro no sentido da perseguição, estando até `notice_height` (150 px) na vertical (senão disparava quando o boneco passava numa linha de cima). Substituiu o `activation_distance` (250 px).
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

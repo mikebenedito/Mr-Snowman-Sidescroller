@@ -4,17 +4,19 @@ extends CharacterBody2D
 ## aí persegue e morde. Não pode ser vencido — para de perseguir quando chega
 ## no marcador de fim (ex.: uma cerca). Pula obstáculos e buracos pequenos sozinho.
 ## - Se cair num buraco, reaparece atrás do Mr Snowman e continua perseguindo.
-## - Se o Mr Snowman morrer e renascer num checkpoint dentro do trecho de
-##   perseguição, o cachorro reaparece atrás dele (dá um tempinho de vantagem).
+## - Se o Mr Snowman morrer, o cachorro volta para onde começou e espera de novo.
 
 enum State { WAITING, CHASING, STOPPED }
 
 ## Quando o Mr Snowman passar deste ponto (posição x), o cachorro começa a correr.
-## Se ficar vazio, começa quando o boneco chegar perto (activation_distance).
+## Se ficar vazio, começa quando o boneco passar pelo próprio cachorro (no sentido da perseguição).
 @export var start_marker: Node2D
 ## O cachorro não passa deste ponto (posição x). Ex.: a cerca.
 @export var stop_marker: Node2D
-@export var activation_distance: float = 250.0
+@export var start_delay: float = 0.5 ## Segundos depois de o boneco passar até o cachorro começar a correr.
+## Só conta como "passou" se o boneco estiver até essa distância na vertical
+## (para não disparar quando ele passa numa linha de cima/de baixo do zigue-zague).
+@export var notice_height: float = 150.0
 @export var run_speed: float = 200.0 ## Mais rápido que a velocidade base do boneco (150).
 @export var acceleration: float = 800.0
 @export var jump_velocity: float = -360.0
@@ -29,6 +31,7 @@ var state: State = State.WAITING
 var facing: int = 1
 
 var _start_position: Vector2
+var _start_timer: float = -1.0 ## -1 = o boneco ainda não passou; senão, conta até start_delay.
 var _pause_timer: float = 0.0
 var _player: Player
 
@@ -58,6 +61,8 @@ func reset() -> void:
 	velocity = Vector2.ZERO
 	state = State.WAITING
 	_pause_timer = 0.0
+	_start_timer = -1.0
+	visible = true
 	bark_label.visible = false
 	facing = int(_chase_direction())
 
@@ -71,8 +76,12 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.WAITING:
 			velocity.x = 0.0
-			if _should_start():
-				state = State.CHASING
+			if _start_timer < 0.0 and _should_start():
+				_start_timer = 0.0
+			if _start_timer >= 0.0:
+				_start_timer += delta
+				if _start_timer >= start_delay:
+					state = State.CHASING
 		State.CHASING:
 			_chase(delta)
 		State.STOPPED:
@@ -98,7 +107,9 @@ func _should_start() -> bool:
 	if start_marker:
 		# Funciona nas duas direções: "passou do marcador" no sentido da perseguição (início → cerca).
 		return (_player.global_position.x - start_marker.global_position.x) * _chase_direction() >= 0.0
-	return global_position.distance_to(_player.global_position) <= activation_distance
+	if absf(_player.global_position.y - global_position.y) > notice_height:
+		return false
+	return (_player.global_position.x - global_position.x) * _chase_direction() >= 0.0
 
 
 func _chase(delta: float) -> void:
@@ -155,17 +166,9 @@ func _on_player_died() -> void:
 
 
 func _after_player_respawn() -> void:
-	var px: float = _player.global_position.x
-	var dir: float = _chase_direction()
-	var before_start: bool = start_marker != null and (px - start_marker.global_position.x) * dir < 0.0
-	if before_start:
-		reset() # Checkpoint antes da perseguição: espera de novo.
-	elif _is_past_stop(px):
-		reset() # Checkpoint depois da cerca: esse cachorro já ficou para trás.
-		state = State.STOPPED
-		visible = false
-	else:
-		_appear_behind_player()
+	# Sempre que o Mr Snowman morre, o cachorro volta para onde começou e espera de novo
+	# (decisão do usuário, 2026-12-01).
+	reset()
 
 
 ## Reaparece no chão, um pouco atrás do Mr Snowman, e volta a perseguir
