@@ -38,7 +38,7 @@ signal checkpoint_reached
 @export var slope_acceleration: float = 750.0   ## Força da ladeira puxando para baixo.
 @export var crouch_slope_multiplier: float = 1.8 ## Multiplicador ao segurar S na ladeira.
 @export var min_slope: float = 0.1               ## Inclinação mínima para contar como ladeira.
-@export var ramp_launch_multiplier: float = 1.5  ## Força do lançamento ao sair do topo de uma rampa subindo.
+@export var ramp_launch_multiplier: float = 1.0  ## Força do lançamento ao sair do topo de uma rampa subindo (1 = na inclinação da rampa).
 @export var ramp_jump_bonus: float = 0.6         ## Quanto da força da rampa soma ao pulo (rampa + W = pulo gigante).
 
 @export_group("Slide")
@@ -77,6 +77,15 @@ signal checkpoint_reached
 
 @export_group("Loop")
 @export var loop_exit_hold: float = 1.0 ## Segundos que a velocidade fica travada depois de sair do loop (mesmo soltando A/D).
+
+@export_group("Curvas (estilo Sonic)")
+## Subindo uma curva que fica mais íngreme que o chão normal (~50°) pelo menos nessa velocidade,
+## o boneco gruda nela (parede, teto, meio-loop). Mais devagar, ele bate e para como antes.
+@export var stick_min_speed: float = 200.0
+@export var ceiling_min_speed: float = 250.0 ## No teto (de cabeça para baixo), abaixo dessa velocidade ele descola e cai.
+@export var surface_exit_angle: float = 40.0 ## Curva ficou mais suave que isso (graus) → volta para a física normal.
+## Primeira linha das peças de loop no atlas dos tiles (tools/generate_tiles.gd): só nelas o boneco gruda.
+const LOOP_ATLAS_FIRST_ROW := 12
 
 @export_group("Outros")
 @export var death_y: float = 1200.0 ## Se cair abaixo disso, morre (buraco).
@@ -126,6 +135,10 @@ var _loop_speed: float = 0.0
 var _loop_rotation: float = 0.0
 ## Depois de sair do loop: mantém a velocidade enquanto for > 0.
 var _loop_exit_timer: float = 0.0
+## Grudado numa curva íngreme (estilo Sonic): anda pela superfície, ignorando a física normal.
+var _on_surface: bool = false
+var _surface_speed: float = 0.0 ## Velocidade ao longo da superfície (sinal = sentido da tangente).
+var _surface_normal: Vector2 = Vector2.UP
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var visual: Node2D = $Visual
@@ -151,9 +164,15 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta, on_floor)
 	if input_dir != 0:
 		facing = input_dir
+	_update_loop_layers()
 
 	if _loop:
 		_process_loop(delta)
+		_update_camera(delta)
+		_update_visual(delta)
+		return
+	if _on_surface:
+		_process_surface(delta)
 		_update_camera(delta)
 		_update_visual(delta)
 		return
@@ -180,6 +199,10 @@ func _physics_process(delta: float) -> void:
 
 	var speed_before: float = velocity.x
 	move_and_slide()
+	if _try_stick_to_curve(speed_before, on_floor):
+		_update_camera(delta)
+		_update_visual(delta)
+		return
 	_update_ramp_launch(delta)
 	_knocked = _try_knock_over(speed_before)
 
@@ -298,6 +321,7 @@ func respawn() -> void:
 	_ramp_lift = 0.0
 	_loop = null
 	_loop_exit_timer = 0.0
+	_on_surface = false
 	_set_crouch(false)
 	melt.reset()
 	refill_dash() # Renasce com o dash pronto.
@@ -313,16 +337,130 @@ func start_loop(loop: SpeedLoop, offset: float, speed: float) -> void:
 	_loop = loop
 	_loop_offset = offset
 	_loop_speed = speed
+	_on_surface = false
 	is_dashing = false
 	_slide_timer = 0.0
 	_set_crouch(false)
+
+
+## Loop de tiles (troca de camada estilo Sonic): os quartos de BAIXO do loop ficam nas camadas 5
+## (baixo-esquerda) e 6 (baixo-direita). O boneco só bate no quarto do lado para onde está indo
+## (sobe por ele) e atravessa o outro (é por ali que ele entra no loop).
+func _update_loop_layers() -> void:
+	set_collision_mask_value(5, facing < 0)
+	set_collision_mask_value(6, facing > 0)
 
 
 func is_on_loop() -> bool:
 	return _loop != null
 
 
+## Grudado numa curva íngreme (parede/teto) com a física estilo Sonic.
+func is_on_surface() -> bool:
+	return _on_surface
+
+
 # --- Internos ---
+
+## Estava no chão subindo rápido e a curva ficou íngreme demais para a física normal (virou "parede"):
+## gruda nela. Retorna true se grudou.
+func _try_stick_to_curve(speed_before: float, was_on_floor: bool) -> bool:
+	if not was_on_floor or absf(speed_before) < stick_min_speed:
+		return false
+	for i in get_slide_collision_count():
+		var col: KinematicCollision2D = get_slide_collision(i)
+		var n: Vector2 = col.get_normal()
+		# Só curvas do terreno, ainda viradas um pouco para cima (parede reta não conta), contra o movimento.
+		var tiles := col.get_collider() as TileMapLayer
+		if tiles == null:
+			continue
+		# Só as peças de loop (linha 12+ do atlas) têm curva mais íngreme que 45°. Quinas de degrau/buraco não contam.
+		var cell: Vector2i = tiles.local_to_map(tiles.to_local(col.get_position() - n * 2.0)) # um pouco para dentro do sólido
+		if tiles.get_cell_atlas_coords(cell).y < LOOP_ATLAS_FIRST_ROW:
+			continue
+		if n.y > -0.05 or n.y < -0.7 or signf(n.x) != -signf(speed_before):
+			continue
+		# Confirma que embaixo dos pés é mesmo uma curva íngreme (e não a quina de um degrau ou buraco).
+		var hit: Dictionary = _probe_surface(global_position, n)
+		if hit.is_empty() or hit.normal.y < -0.7 or hit.normal.y > -0.05:
+			continue
+		n = hit.normal
+		var t := Vector2(-n.y, n.x)
+		_on_surface = true
+		_surface_normal = n
+		_surface_speed = absf(speed_before) * signf(t.x * speed_before)
+		is_dashing = false
+		_slide_timer = 0.0
+		_set_crouch(false)
+		global_position = hit.position
+		velocity = Vector2(-_surface_normal.y, _surface_normal.x) * _surface_speed
+		_loop_rotation = _surface_normal.angle() + PI / 2.0
+		return true
+	return false
+
+
+## Anda pela superfície: a gravidade freia subindo e acelera descendo. Solta quando a curva acaba,
+## quando fica devagar no teto, ou quando a curva volta a ser um chão normal.
+func _process_surface(delta: float) -> void:
+	var n: Vector2 = _surface_normal
+	var t := Vector2(-n.y, n.x)
+	_surface_speed += gravity * t.y * delta
+	# Pulo: sai da superfície para "fora" dela (no teto, pula para baixo).
+	if controls_enabled and Input.is_action_just_pressed("jump"):
+		_leave_surface(t * _surface_speed - n * jump_velocity)
+		return
+	var p: Vector2 = global_position + t * _surface_speed * delta
+	var hit: Dictionary = _probe_surface(p, n)
+	if hit.is_empty():
+		# A curva acabou (ex.: borda de um half-pipe): voa na direção em que estava indo.
+		global_position = p
+		_leave_surface(t * _surface_speed)
+		return
+	global_position = hit.position
+	n = hit.normal
+	_surface_normal = n
+	t = Vector2(-n.y, n.x)
+	velocity = t * _surface_speed
+	_loop_rotation = n.angle() + PI / 2.0
+	if n.y > 0.3 and absf(_surface_speed) < ceiling_min_speed:
+		_leave_surface(velocity) # devagar demais no teto: descola e cai
+	elif n.y < -cos(deg_to_rad(surface_exit_angle)):
+		_leave_surface(velocity) # de volta a um chão normal
+
+
+func _leave_surface(new_velocity: Vector2) -> void:
+	_on_surface = false
+	# Grudado, só os pés encostam; o corpo (em pé) entra na parede/teto. Afasta para o lado aberto,
+	# senão a física empurra o boneco para o lado errado (para fora do loop).
+	var n: Vector2 = _surface_normal
+	var capsule := collision_shape.shape as CapsuleShape2D
+	var r: float = capsule.radius
+	var reach: float = r + maxf(r * n.y, (capsule.height - r) * n.y) # quanto o corpo passa da superfície
+	global_position += n * (reach + 1.0)
+	velocity = new_velocity
+	_was_on_floor = false # não conta como "saiu do topo da rampa"
+	_ramp_lift = 0.0
+	boost_timer = maxf(boost_timer, momentum_hold_time)
+
+
+## Procura a superfície embaixo dos pés (na direção contrária à normal), com dois raios
+## lado a lado para a inclinação sair suave. Vazio = não tem superfície ali.
+func _probe_surface(p: Vector2, n: Vector2) -> Dictionary:
+	var t := Vector2(-n.y, n.x)
+	var space: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
+	var hits: Array[Dictionary] = []
+	for side in [-3.0, 3.0]:
+		var o: Vector2 = p + t * side
+		var query := PhysicsRayQueryParameters2D.create(o + n * 16.0, o - n * 20.0, collision_mask, [get_rid()])
+		var h: Dictionary = space.intersect_ray(query)
+		if not h.is_empty():
+			hits.append(h)
+	if hits.size() == 2:
+		var dir: Vector2 = (hits[1].position - hits[0].position).normalized()
+		return {"position": (hits[0].position + hits[1].position) / 2.0, "normal": Vector2(dir.y, -dir.x)}
+	if hits.size() == 1:
+		return {"position": hits[0].position, "normal": hits[0].normal}
+	return {}
 
 ## Segue o caminho do loop sozinho; no fim, solta o boneco com a mesma velocidade.
 func _process_loop(delta: float) -> void:
@@ -573,7 +711,7 @@ func _update_visual(delta: float) -> void:
 	visual.modulate.a = 0.25 if blink else 1.0
 
 	# Inclina o boneco junto com a ladeira.
-	if _loop:
+	if _loop or _on_surface:
 		# Gira rápido (mas não instantâneo): na descida com curva o boneco dá uma cambalhota.
 		visual.rotation = lerp_angle(visual.rotation, _loop_rotation, 1.0 - exp(-30.0 * delta))
 		return

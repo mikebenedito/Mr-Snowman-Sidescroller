@@ -11,12 +11,14 @@ extends SceneTree
 const T := 16 ## Tamanho do bloco em pixels.
 const IMAGE_PATH := "res://assets/tiles/terrain_tiles.png"
 const TILESET_PATH := "res://assets/tiles/terrain_tileset.tres"
-const ATLAS_SIZE := Vector2i(24, 23) ## Em blocos.
-## Loop: peça 11x11 sem colisão (só desenho). O jogo coloca um SpeedLoop invisível em cima dela.
-## O círculo dos pés do boneco tem raio 80 e encosta no fundo da peça (linha do chão).
-const LOOP_R_IN := 80.0
-const LOOP_R_OUT := 88.0
-const LOOP_CENTER := Vector2(88, 96)
+const ATLAS_SIZE := Vector2i(24, 22) ## Em blocos.
+## Loop com colisão: 4 quartos de círculo de 5x5 blocos (raio 80 = onde os pés do boneco passam).
+## Juntos formam um bloco 10x10 com um buraco redondo; o chão da fase fica logo embaixo.
+const LOOP_R := 80.0
+## Camadas de física dos quartos de BAIXO (troca de camada estilo Sonic, ver player.gd):
+## o boneco só bate no quarto de baixo do lado para onde está indo; o outro ele atravessa (entrada).
+const LOOP_LEFT_PHYSICS := 1  ## quarto de baixo-esquerda → camada 5 (valor 16)
+const LOOP_RIGHT_PHYSICS := 2 ## quarto de baixo-direita → camada 6 (valor 32)
 ## Versões de cabeça para baixo (tetos): linha do atlas da peça original → linha da versão invertida.
 const FLIP_ROWS := {2: 1, 4: 8, 6: 10}
 
@@ -32,9 +34,12 @@ var pieces: Array[Dictionary] = [
 	# Plataforma de mão única: atravessa pulando por baixo, pisa por cima. Fina (só o topo do bloco).
 	{"name": "ceiling_flat", "at": Vector2i(10, 0), "size": Vector2i(1, 1), "color": Color("2e7d32"), "kind": "ceiling", "f": func(_x: float, _w: float) -> float: return T},
 	{"name": "platform", "at": Vector2i(9, 0), "size": Vector2i(1, 1), "color": Color("d7ccc8"), "kind": "platform"},
-	# Loops (decoração; o movimento é do SpeedLoop criado sozinho pela fase). A seta mostra a direção.
-	{"name": "loop_right", "at": Vector2i(0, 12), "size": Vector2i(11, 11), "color": Color("b0bec5"), "kind": "loop", "dir": 1},
-	{"name": "loop_left", "at": Vector2i(12, 12), "size": Vector2i(11, 11), "color": Color("b0bec5"), "kind": "loop", "dir": -1},
+	# Loop: 4 quartos de círculo com colisão. A fase cria SpeedLoops invisíveis em cima do loop completo
+	# (os dois sentidos), que fazem o boneco rápido dar a volta. Também servem sozinhos (half-pipe, parede curva).
+	{"name": "loop_top_left", "at": Vector2i(0, 12), "size": Vector2i(5, 5), "color": Color("546e7a"), "kind": "ceiling", "f": func(x: float, _w: float) -> float: return LOOP_R - _arc(LOOP_R - x)},
+	{"name": "loop_top_right", "at": Vector2i(5, 12), "size": Vector2i(5, 5), "color": Color("546e7a"), "kind": "ceiling", "f": func(x: float, _w: float) -> float: return LOOP_R - _arc(x)},
+	{"name": "loop_bottom_left", "at": Vector2i(0, 17), "size": Vector2i(5, 5), "color": Color("90a4ae"), "kind": "floor", "physics": LOOP_LEFT_PHYSICS, "f": func(x: float, _w: float) -> float: return _arc(LOOP_R - x)},
+	{"name": "loop_bottom_right", "at": Vector2i(5, 17), "size": Vector2i(5, 5), "color": Color("90a4ae"), "kind": "floor", "physics": LOOP_RIGHT_PHYSICS, "f": func(x: float, _w: float) -> float: return _arc(x)},
 	{"name": "slope2_up_right", "at": Vector2i(0, 2), "size": Vector2i(2, 1), "color": Color("fdd835"), "kind": "floor", "f": func(x: float, w: float) -> float: return T - x * T / w},
 	{"name": "slope2_up_left", "at": Vector2i(3, 2), "size": Vector2i(2, 1), "color": Color("fdd835"), "kind": "floor", "f": func(x: float, w: float) -> float: return x * T / w},
 	{"name": "slope4_up_right", "at": Vector2i(6, 2), "size": Vector2i(4, 1), "color": Color("29b6f6"), "kind": "floor", "f": func(x: float, w: float) -> float: return T - x * T / w},
@@ -56,6 +61,11 @@ var pieces: Array[Dictionary] = [
 static func _concave(x: float, w: float, h: float) -> float:
 	x = clampf(x, 0.0, w)
 	return h - h * (x / w) * (x / w)
+
+
+## Altura do círculo do loop (raio LOOP_R) a uma distância horizontal d do centro.
+static func _arc(d: float) -> float:
+	return sqrt(maxf(LOOP_R * LOOP_R - d * d, 0.0))
 
 
 ## Convexa (subindo para a direita): 45° em x=0 (y=h), plana em x=w (y=0).
@@ -99,13 +109,6 @@ func _make_image() -> void:
 	var img := Image.create(ATLAS_SIZE.x * T, ATLAS_SIZE.y * T, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for piece in pieces:
-		if piece.kind == "loop":
-			for px in piece.size.x * T:
-				for py in piece.size.y * T:
-					var lc: Color = _loop_pixel(piece, px, py)
-					if lc.a > 0.0:
-						img.set_pixel(piece.at.x * T + px, piece.at.y * T + py, lc)
-			continue
 		var origin: Vector2i = piece.at * T
 		var w: int = piece.size.x * T
 		var h: int = piece.size.y * T
@@ -151,15 +154,19 @@ func _make_tileset() -> void:
 	ts.add_physics_layer()
 	ts.set_physics_layer_collision_layer(0, 1) # camada 1 = mundo
 	ts.set_physics_layer_collision_mask(0, 0)
+	ts.add_physics_layer() # LOOP_LEFT_PHYSICS
+	ts.set_physics_layer_collision_layer(1, 16)
+	ts.set_physics_layer_collision_mask(1, 0)
+	ts.add_physics_layer() # LOOP_RIGHT_PHYSICS
+	ts.set_physics_layer_collision_layer(2, 32)
+	ts.set_physics_layer_collision_mask(2, 0)
 	var atlas := TileSetAtlasSource.new()
 	atlas.texture = texture
 	atlas.texture_region_size = Vector2i(T, T)
 	ts.add_source(atlas, 0)
 	var count: int = 0
 	for piece in pieces:
-		if piece.kind == "loop":
-			count += _make_loop_tiles(atlas, piece)
-			continue
+		var layer: int = piece.get("physics", 0)
 		for ty in piece.size.y:
 			for tx in piece.size.x:
 				var poly: PackedVector2Array = _tile_polygon(piece, tx, ty)
@@ -171,10 +178,10 @@ func _make_tileset() -> void:
 				var coords: Vector2i = piece.at + Vector2i(tx, ty)
 				atlas.create_tile(coords)
 				var data: TileData = atlas.get_tile_data(coords, 0)
-				data.add_collision_polygon(0)
-				data.set_collision_polygon_points(0, 0, poly)
+				data.add_collision_polygon(layer)
+				data.set_collision_polygon_points(layer, 0, poly)
 				if piece.kind == "platform":
-					data.set_collision_polygon_one_way(0, 0, true)
+					data.set_collision_polygon_one_way(layer, 0, true)
 				count += 1
 	var err: Error = ResourceSaver.save(ts, TILESET_PATH)
 	print("tileset salvo: ", TILESET_PATH, " com ", count, " blocos (", error_string(err), ")")
@@ -285,44 +292,3 @@ func _add_flipped() -> void:
 		})
 	pieces.append_array(flipped)
 
-
-## Cor de um pixel da peça de loop (alfa 0 = vazio): anel + setinha amarela no topo.
-func _loop_pixel(piece: Dictionary, px: int, py: int) -> Color:
-	var p := Vector2(px + 0.5, py + 0.5)
-	var d: float = p.distance_to(LOOP_CENTER)
-	var col: Color = piece.color
-	if d >= LOOP_R_IN and d <= LOOP_R_OUT:
-		if d < LOOP_R_IN + 2.0:
-			return col.lightened(0.6) # borda de dentro (onde o boneco pisa)
-		if (px + py) % 8 == 0:
-			return col.darkened(0.15)
-		return col
-	# Seta indicando para que lado o loop gira (dentro do anel, embaixo do topo).
-	var dir: int = piece.dir
-	var head_x: float = LOOP_CENTER.x + 8.0 * dir
-	var ay: float = LOOP_CENTER.y - LOOP_R_IN + 12.0
-	if absf(py + 0.5 - ay) < 1.0 and absf(px + 0.5 - LOOP_CENTER.x) <= 8.0:
-		return Color("ffd34d")
-	var back: float = (head_x - (px + 0.5)) * dir # distância para trás da ponta
-	if back >= 0.0 and back <= 4.0 and absf(absf(py + 0.5 - ay) - back) < 0.8:
-		return Color("ffd34d")
-	return Color(0, 0, 0, 0)
-
-
-## Cria os blocos da peça de loop que têm algum desenho. Sem colisão.
-func _make_loop_tiles(atlas: TileSetAtlasSource, piece: Dictionary) -> int:
-	var n: int = 0
-	for ty in piece.size.y:
-		for tx in piece.size.x:
-			var has: bool = false
-			for py in T:
-				for px in T:
-					if _loop_pixel(piece, tx * T + px, ty * T + py).a > 0.0:
-						has = true
-						break
-				if has:
-					break
-			if has:
-				atlas.create_tile(piece.at + Vector2i(tx, ty))
-				n += 1
-	return n

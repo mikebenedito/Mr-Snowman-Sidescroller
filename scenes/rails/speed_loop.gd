@@ -30,6 +30,8 @@ enum Shape { LOOP, DROP_TURN }
 @export var exit_shift: float = 24.0 ## LOOP: quanto a saída fica deslocada para frente da entrada.
 @export var block_angle: float = 60.0 ## LOOP: quanto da curva de entrada é sólida (graus), para o boneco lento escorregar.
 @export var slide_back_speed: float = 220.0 ## LOOP: velocidade com que o boneco lento escorrega de volta.
+## LOOP: cria a parte sólida invisível da entrada. Desligado nos loops de tile (a colisão é dos tiles).
+@export var solid_entry: bool = true
 @export var drop_height: float = 700.0:  ## DROP_TURN: altura da descida (da linha de cima até a de baixo).
 	set(value):
 		drop_height = maxf(value, 120.0)
@@ -64,7 +66,7 @@ func _ready() -> void:
 	_rebuild()
 	if Engine.is_editor_hint():
 		return
-	if shape == Shape.LOOP:
+	if shape == Shape.LOOP and solid_entry:
 		_blocker = StaticBody2D.new()
 		_blocker.collision_layer = 1
 		_blocker.collision_mask = 0
@@ -80,16 +82,19 @@ func _find_player() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if Engine.is_editor_hint() or _player == null or _player.is_on_loop():
+	if Engine.is_editor_hint() or _player == null or _player.is_on_loop() or _player.is_on_surface():
 		return
 	# Boneco na entrada, indo na direção do trilho e rápido o bastante → começa.
 	var local: Vector2 = to_local(_player.global_position)
 	var along: float = local.x * direction
 	var speed: float = _player.velocity.x * direction
-	if along > -30.0 and along < _entry_len + 4.0 and absf(local.y) < 20.0 and speed >= maxf(min_speed, 20.0):
-		_player.start_loop(self, clampf(along, 0.0, _entry_len), maxf(speed, ride_min_speed))
+	# Janela de pelo menos 24 px: parado no fundo de um loop de tile, um dash já faz dar a volta.
+	var window: float = maxf(_entry_len, 24.0)
+	if along > -30.0 and along < window + 4.0 and absf(local.y) < 20.0 and speed >= maxf(min_speed, 20.0):
+		_player.start_loop(self, clampf(along, 0.0, window), maxf(speed, ride_min_speed))
 	# Lento demais: subiu um pedaço da curva e perdeu força → escorrega de volta.
-	elif shape == Shape.LOOP and along > lead_in and along < lead_in + radius and local.y < -6.0 and speed < 60.0:
+	# (Só se ele está virado para o sentido deste loop: um anel de tiles tem um loop para cada sentido.)
+	elif shape == Shape.LOOP and _player.facing == direction and along > lead_in and along < lead_in + radius and local.y < -6.0 and speed < 60.0:
 		_player.velocity.x = -direction * slide_back_speed
 
 
@@ -241,7 +246,7 @@ func _draw() -> void:
 		if not on_ground:
 			strip.append(_points[i] - _ups[i] * 4.0)
 	_draw_strip(strip)
-	if shape == Shape.LOOP and show_track:
+	if shape == Shape.LOOP and show_track and solid_entry:
 		draw_colored_polygon(_blocker_polygon(), track_color.darkened(0.2))
 	if Engine.is_editor_hint():
 		draw_circle(Vector2.ZERO, 4.0, Color.YELLOW) # entrada
@@ -260,35 +265,45 @@ func _draw_strip(strip: PackedVector2Array) -> void:
 
 # --- Loops pintados com tiles ---
 
-## Bloco do topo-centro de cada peça de loop no atlas (tools/generate_tiles.gd): marca onde a peça está.
-const LOOP_TILE_RIGHT := Vector2i(5, 12)
-const LOOP_TILE_LEFT := Vector2i(17, 12)
-## Do centro desse bloco até o fundo da peça (a linha do chão, onde fica a entrada do loop).
-const LOOP_TILE_TO_GROUND := 168.0
+## Blocos do loop no atlas (tools/generate_tiles.gd): 4 quartos de 5x5 formando um bloco 10x10.
+## Marcador = bloco de baixo-esquerda do quarto de baixo-direita: fica bem embaixo do centro do loop.
+const LOOP_TILE_MARK := Vector2i(5, 21)
+## Blocos que precisam estar no lugar, relativos ao marcador (no mapa → no atlas): pontas de cada quarto,
+## para um bloco solto não fazer um meio-loop virar "loop completo" (o trilho andaria no ar).
+const LOOP_TILE_OTHERS := {
+	Vector2i(-1, 0): Vector2i(4, 21), Vector2i(-5, -4): Vector2i(0, 17), # baixo-esquerda (fundo e topo da parede)
+	Vector2i(4, -4): Vector2i(9, 17), # baixo-direita (topo da parede)
+	Vector2i(-5, -5): Vector2i(0, 16), Vector2i(-1, -9): Vector2i(4, 12), # cima-esquerda
+	Vector2i(4, -5): Vector2i(9, 16), Vector2i(0, -9): Vector2i(5, 12), # cima-direita
+}
 
 
-## Procura as peças de loop pintadas no terreno e cria um SpeedLoop invisível em cima de cada uma.
-## Chamado pela fase no _ready. Retorna quantos loops criou.
+## Procura loops completos pintados no terreno e cria em cada um dois SpeedLoops invisíveis
+## (um para cada sentido). Chamado pela fase no _ready. Retorna quantos loops achou.
 static func spawn_from_terrain(terrain: TileMapLayer, parent: Node) -> int:
 	var count: int = 0
+	var half: Vector2 = Vector2(terrain.tile_set.tile_size) / 2.0
 	for cell in terrain.get_used_cells():
-		var coords: Vector2i = terrain.get_cell_atlas_coords(cell)
-		var dir: int = 0
-		if coords == LOOP_TILE_RIGHT:
-			dir = 1
-		elif coords == LOOP_TILE_LEFT:
-			dir = -1
-		if dir == 0:
+		if terrain.get_cell_atlas_coords(cell) != LOOP_TILE_MARK:
 			continue
-		var loop := SpeedLoop.new()
-		loop.name = "TileLoop%d" % count
-		loop.radius = 80.0
-		loop.lead_in = 0.0
-		loop.exit_shift = 0.0
-		loop.show_track = false
-		loop.direction = dir
-		var top_center: Vector2 = terrain.to_global(terrain.map_to_local(cell))
-		parent.add_child(loop)
-		loop.global_position = top_center + Vector2(0.0, LOOP_TILE_TO_GROUND)
+		var complete: bool = true
+		for offset: Vector2i in LOOP_TILE_OTHERS:
+			if terrain.get_cell_atlas_coords(cell + offset) != LOOP_TILE_OTHERS[offset]:
+				complete = false
+		if not complete:
+			continue # só um pedaço (ex.: half-pipe): fica só a colisão normal
+		# Entrada = no chão, bem embaixo do centro (canto de baixo-esquerda do marcador).
+		var ground: Vector2 = terrain.to_global(terrain.map_to_local(cell) + Vector2(-half.x, half.y))
+		for dir in [1, -1]:
+			var loop := SpeedLoop.new()
+			loop.name = "TileLoop%d%s" % [count, "R" if dir > 0 else "L"]
+			loop.radius = 80.0
+			loop.lead_in = 0.0
+			loop.exit_shift = 0.0
+			loop.show_track = false
+			loop.solid_entry = false
+			loop.direction = dir
+			parent.add_child(loop)
+			loop.global_position = ground
 		count += 1
 	return count

@@ -36,16 +36,21 @@ Cada bloco tem **16x16 pixels**. A tela do jogo mostra **30 blocos de largura e 
 - **Rampa que lança (kicker):** vale subindo e, logo depois do topo, um **buraco**. Rampa + W = pulo gigante.
 - Sempre pinte **blocos cheios embaixo** das ladeiras e curvas, senão fica um "buraco" por baixo.
 
-> O boneco não sobe paredes com mais de ~50°: use 45° no máximo.
+> **Curvas íngremes (estilo Sonic):** andando normal, o boneco sobe ladeiras até ~50°. Se ele chega **rápido (200+)** numa curva que fica mais íngreme que isso (os quartos de loop), ele **gruda** e segue a curva: parede, teto, meio-loop, half-pipe. A gravidade freia na subida e acelera na descida. Quando a curva acaba, ele voa na direção em que estava indo. No teto, se estiver devagar (menos de 250), descola e cai. Apertando W grudado, ele pula para fora da curva. Só gruda nas **peças de loop** (rampas, paredes e degraus normais não grudam).
+> O trilho automático só liga com os **4 quartos inteiros**. Com um quarto faltando (meio-loop), quem faz a volta é a física de grudar.
+> Ex.: meio-loop com 3 quartos (sem o de baixo de trás) precisa de ~650 de velocidade para passar pelo teto.
 
-### Loop pronto (anel cinza com setinha amarela) — é só pintar
-Na paleta, embaixo de tudo, tem **dois anéis** de 11x11 blocos: seta → (loop para a **direita**) e seta ← (loop para a **esquerda**).
-1. Na paleta, **clique e arraste por cima do anel inteiro** para pegar a peça toda.
-2. Pinte no mapa de forma que o **fundo do anel encoste na linha do chão**: os blocos de chão (verdes) ficam logo embaixo da última linha da peça.
-3. Deixe o chão **plano** embaixo do loop e um pouco antes/depois.
-4. Pronto: quando o jogo começa, o loop passa a funcionar sozinho (não precisa colocar o `speed_loop.tscn`).
-- O boneco precisa chegar a **380+** de velocidade; devagar ele sobe um pouco e escorrega de volta.
-- O anel não tem colisão: o boneco passa "por dentro" da parte de trás, como no Sonic.
+### Loop com colisão (4 quartos de círculo, cinza-azulado)
+Na paleta, embaixo de tudo, tem um **bloco 10x10 com um buraco redondo**, feito de **4 quartos** de 5x5 blocos (os de cima mais escuros). Todos têm colisão.
+1. Pegue o loop inteiro (clique e arraste por cima dos 4 quartos) ou um quarto de cada vez, e pinte.
+2. Os 4 quartos têm que ficar **na mesma posição da paleta** (formando o círculo).
+3. O **chão (verde) fica logo embaixo** da última linha do loop, **plano**, e continua antes e depois dele.
+4. **Não pinte nada** encostado nas laterais de baixo do loop (é por ali que o boneco entra e sai).
+- **Funciona nos dois sentidos**, sozinho: com o loop completo, o jogo coloca o trilho (SpeedLoop) por cima quando começa.
+- **Rápido (380+)** → dá a volta inteira com a própria velocidade e sai do outro lado.
+- **Devagar** → sobe um pouco da curva e escorrega de volta. Se ficar parado no fundo, um **dash** (ou slide) já faz ele dar a volta.
+- **Como ele entra:** o boneco **atravessa o quarto de baixo de trás** (o lado de onde veio) e **bate no da frente** (o lado para onde está indo), igual ao Sonic.
+- **Pedaços soltos** (ex.: só os 2 de baixo = half-pipe; um quarto = parede curva) funcionam como chão normal, sem trilho. Atenção: os quartos de baixo seguem a mesma regra de "atravessa o de trás".
 
 > **Loop com desenho próprio:** o boneco não corre de cabeça para baixo com a física normal — quem faz ele dar a volta é o nó **SpeedLoop**. Para um loop com outro formato/tamanho: pinte o loop com as peças (de chão embaixo, de teto em cima), coloque um `speed_loop.tscn` por cima e **desligue `show_track`** no Inspetor. No editor aparece uma linha amarela fina mostrando por onde o boneco passa (os pés): ajuste o `radius` e a posição até a linha encostar nos seus tiles. O loop do SpeedLoop é um círculo (raio padrão 80 px = 5 blocos).
 
@@ -116,3 +121,10 @@ Durante o jogo, **ESC** abre o menu: continuar, **derretimento ligado/desligado*
 ## Falas e cenas desligadas
 Por enquanto as falas e cenas estão **desligadas** (o jogo começa direto e o ponto de ônibus vai direto para a tela de fim).
 Para religar: em `scripts/settings.gd`, mude `cutscenes_enabled` para `true`.
+
+## Câmera
+Os limites da câmera saem do tamanho do que você pintou. Enquanto monta, a opção **`camera_follow_everywhere`** (selecione o nó **StreetLevel**, a raiz da cena, e veja no Inspetor) fica **ligada**: a câmera segue o boneco para qualquer lugar, mesmo fora do mapa. Quando a fase estiver pronta, **desligue**: a câmera para nas bordas e não mostra o "vazio" de fora.
+
+## Andar de baixo
+- Quem cair do mapa morre **300 px abaixo do bloco mais baixo pintado**. Ao pintar o andar de baixo, isso desce junto, sozinho.
+- Buraco no andar de cima que **leva** ao andar de baixo: não coloque zona de queda. Buraco que **mata**: coloque uma `kill_zone.tscn` embaixo dele (senão o boneco só cai no andar de baixo).
