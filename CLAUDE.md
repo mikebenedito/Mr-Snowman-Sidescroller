@@ -48,19 +48,19 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Movimento:** o boneco tem uma **velocidade base**. Ganha **boost de velocidade temporário (dura X segundos)** ao:
   - descer morros/rampas;
   - passar por certos terrenos (ex.: água congelada);
-  - pegar a latinha de Soda;
+  - (a latinha de Soda não dá mais velocidade pronta: aumenta a aceleração — ver "Coletáveis");
   - dar slide (S correndo).
   - O jogador precisa **se manter em movimento** para não perder a velocidade acumulada.
 - **Dash:** custa **10% de vida** e **recarrega sozinho em 2 s** (não depende mais de sorvete). Um **indicador no HUD** mostra se o dash está disponível e a recarga.
 - **Velocidade andando:** andando sempre na mesma direção, a velocidade **sobe aos poucos de 150 até 260** (~5 s). Parar, virar ou bater num obstáculo volta para 150.
-- **Sem velocidade máxima:** ladeira + slide + Soda + dash se somam **sem limite**. **No chão**, sem usar essas coisas, a velocidade extra **vai caindo aos poucos** até a velocidade de corrida (~250–260). **No ar a velocidade não cai.**
+- **Sem velocidade máxima:** ladeira + slide + dash se somam **sem limite**. **No chão**, sem usar essas coisas, a velocidade extra **vai caindo aos poucos** até a velocidade de corrida (~250–260). **No ar a velocidade não cai.**
 - **Slide (estilo Apex Legends):** correndo, apertar **S** dá um **boost forte (+200) por ~0,4 s**; depois os +200 do slide somem rápido (o resto do embalo, ex.: da ladeira, continua). Só funciona correndo. **Recarga de 1,5 s.** **Gasta 10% de vida.**
 - **Derretimento (= vida):** diminui sempre. **Parado, derrete por completo em 60 s.** **Toda ação gasta um pouquinho a mais** (andar/deslizar, pular, dash), então o jogador precisa pegar sorvetes constantemente. Ataques de inimigos fazem derreter mais rápido.
   - O efeito de derreter é **só visual** (não altera física/velocidade): o **boneco encolhe** conforme perde vida.
   - **HUD: termômetro** mostra a vida. Visual a ajustar depois.
 - **Coletáveis:**
   - **Sorvete de chocolate** — o único que cura de verdade (reverte parte do derretimento). Conta no contador de sorvetes.
-  - **Latinha de Soda** (vermelha, marca inventada — **nunca usar marcas reais** como Coca-Cola) — **boost de velocidade + cura só 5%**. **Não conta** no contador de sorvetes.
+  - **Latinha de Soda** (vermelha, marca inventada — **nunca usar marcas reais** como Coca-Cola) — **+50% de aceleração por 1 s + cura só 5%** (antes dava +150 de velocidade). **Não conta** no contador de sorvetes.
   - (O sorvete de morango foi removido.)
 - **Checkpoint:** **caminhão de sorvete**.
 - **Cachorros (fase 1):** **perseguem** o Mr Snowman e **mordem**, fazendo ele **derreter** (perder vida). **Não dá para vencer o cachorro, só fugir.**
@@ -128,7 +128,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/player/melt.gd` — `Melt` (nó filho do Player): vida/derretimento. `spend()`, `heal()`, `reset()`, `ratio()`, sinais `health_changed` e `melted`. Custos são `@export`.
 - `scenes/collectibles/pickup.gd` — `Pickup` (Area2D): base dos coletáveis (pegar, "pop", voltar ao morrer se pego depois do checkpoint). Cada tipo sobrescreve `_apply(player)`.
 - `scenes/collectibles/ice_cream.tscn` + `ice_cream.gd` — `IceCream` (extends `Pickup`): sorvete de chocolate, cura e conta no contador.
-- `scenes/collectibles/soda_can.tscn` + `soda_can.gd` — `SodaCan` (extends `Pickup`): latinha vermelha de Soda, boost + 5% de cura, não conta. Visual em `soda_can_visual.gd`.
+- `scenes/collectibles/soda_can.tscn` + `soda_can.gd` — `SodaCan` (extends `Pickup`): latinha vermelha de Soda, `Player.apply_acceleration_boost(1.5, 1.0)` (+50% em `ground_acceleration`, `air_acceleration` e `run_speed_gain`) + 5% de cura, não conta. Visual em `soda_can_visual.gd`.
 - `scenes/collectibles/ice_cream_visual.gd` — `IceCreamVisual`: desenho provisório do sorvete de chocolate (usado também no HUD).
 - `scenes/ui/hud.tscn` + `hud.gd` (`class_name Hud`) — HUD: termômetro (`thermometer.gd`), indicador de dash (`dash_indicator.gd`, floco de neve), contador de sorvetes, **tempo da fase e mortes** (canto superior direito; `elapsed_time`, `deaths`, `stop_timer()`, `Hud.format_time()`). Acha o Player pelo grupo `"player"`.
 - `scripts/hazard.gd` — `Hazard` (Area2D): machuca o boneco ao encostar (`damage`, `knockback`), repete quando a invulnerabilidade acaba. Usado na mordida e na churrasqueira.
@@ -173,8 +173,8 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 
 ### Derretimento e sorvetes (Fases 2–3) — valores iniciais
 - Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 10%. Slide: 10%.
-- Sorvete de chocolate: +20% de vida, conta no contador. Latinha de Soda: +5% de vida + boost de +150 de velocidade por 2 s, não conta.
-- Fase 1 tem 13 sorvetes de chocolate + 3 latinhas de Soda.
+- Sorvete de chocolate: +20% de vida, conta no contador. Latinha de Soda: +5% de vida + aceleração +50% por 1 s, não conta.
+- Contador de sorvetes no HUD mostra `pegos/total` (ex.: `0/41`); o total = quantos `IceCream` existem na fase (grupo `"ice_cream"`). Fase 1 montada pelo usuário tem 41.
 - Boneco encolhe até 60% do tamanho (visual). Termômetro: azul (cheio) → amarelo → vermelho, pisca abaixo de 25%.
 - Morrer (derreter ou cair) → renasce em `spawn_position` com vida cheia **e dash carregado**. Voltam **só os sorvetes pegos depois do último checkpoint** (os de antes ficam garantidos), e o **contador de sorvetes volta ao valor que tinha no checkpoint** (`Player.set_checkpoint()` salva posição + contagem e emite `checkpoint_reached`). Assim o total nunca passa do número de sorvetes do mapa (fase 1: 13). Vale para todos os coletáveis (`Pickup`).
 - Cachorro quando o jogador morre: **sempre volta para a posição inicial e espera** (`Dog.reset()`), mesmo que já estivesse parado na cerca. Se o jogador renascer já depois do cachorro (na mesma altura), ele começa a correr 0,5 s depois. Se o cachorro cair num buraco, reaparece atrás do jogador.
@@ -207,7 +207,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 (Decisões que ainda precisam ser tomadas com o usuário. Ao serem respondidas, mover para "Decisões tomadas".)
 
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
-- Quanto o sorvete cura e quanto dura o boost da Soda? (ajustar jogando)
+- Quanto o sorvete cura e quanto dura/quanto vale a aceleração da Soda? (ajustar jogando)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
 
 ## Decisões tomadas
@@ -259,7 +259,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
   - **Linha 1 (→):** início → 1º cachorro → descida com rampinha por cima de um buraco → trecho do carteiro com sobe e desce → "U" grande com rampa lançando para a plataforma do **1º caminhão** → buraco → **loop 1**, que desce na vertical para o **loop 2**.
   - **Linha 2 (←):** sai do loop 2 indo para a esquerda → **2º caminhão (com os agentes da CIA)** → descidinha → pulo por cima de buraco → **2º cachorro** → ladeira longa → **loop 3**.
   - **Linha 3 (→):** sai do loop 3 numa curva grande (half-pipe) para a direita → buraco → **3º caminhão** → buraco → penhasco com "U" fundo → rampa → **ônibus** (fim).
-  - **Loops tipo "trilho":** entrando rápido o bastante, o boneco segue a curva sozinho sem perder velocidade; devagar, não sobe e escorrega de volta. **Colocar bastante Soda antes e nos loops** para dar velocidade.
+  - **Loops tipo "trilho":** entrando rápido o bastante, o boneco segue a curva sozinho sem perder velocidade; devagar, não sobe e escorrega de volta. (Antes: "Soda antes dos loops" para dar velocidade — a Soda agora só aumenta a aceleração.)
   - **Caminho por cima das casas:** fica para uma próxima versão (o usuário vai desenhar depois).
   - Ordem combinada: (1) loop trilho na `test_level` ✅ feito (testado por simulação: dá a volta a partir de 380 px/s, nas duas direções; lento escorrega de volta) → (2) adaptar cachorro/dicas/caminhão para a direção esquerda ✅ feito → (3) remontar a fase da rua seguindo o esboço, linha por linha: **linha 1 ✅ montada (falta o usuário jogar)**, linhas 2 e 3 ⬜.
 - **2026-11-30** — Opção de teste no menu de pausa: **derretimento ligado/desligado** (desligado = não perde vida por nada; buraco ainda mata; continua desligado ao recomeçar). Opções de teste ficam em `static var` de `GameSettings` (`scripts/settings.gd`, class_name diferente do autoload `Settings`) porque os testes automáticos (`-s`) compilam o Player antes dos autoloads existirem.
@@ -273,5 +273,6 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-12-01** — Quando o jogador morre, os cachorros sempre voltam para a posição inicial (pedido do usuário).
 - **2026-12-01** — Cachorro só começa a perseguir **0,5 s depois que o boneco passa por ele** (`start_delay`). Sem `start_marker`, "passar" = cruzar o x do cachorro no sentido da perseguição, estando até `notice_height` (150 px) na vertical (senão disparava quando o boneco passava numa linha de cima). Substituiu o `activation_distance` (250 px).
 - **2026-12-01** — **Tempo da fase e contador de mortes** no HUD (canto superior direito) e na tela de fim. Só zeram ao recomeçar a fase (recarregar a cena) ou completar. O tempo não conta com o jogo pausado (menu, falas) e para ao chegar no ponto de ônibus. "Voltar ao último checkpoint" no menu de pausa conta como morte (chama `die()`). Textos `STATS_TIME`, `STATS_DEATHS`.
+- **2026-12-01** — Contador de sorvetes mostra **pegos/total** (ex.: `0/41`). **Latinha de Soda** não dá mais +150 de velocidade: agora **aumenta a aceleração do boneco em 50% por 1 s** (chega mais rápido na velocidade de corrida e ela sobe mais rápido). Pedido do usuário.
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

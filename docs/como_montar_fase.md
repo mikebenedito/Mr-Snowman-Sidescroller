@@ -113,7 +113,7 @@ Aperte **F6** (roda a cena aberta) ou **F5** (roda o jogo todo). Salve com **Ctr
 - Antes de buraco: ~300 px (19 blocos) livres.
 - Obstáculos com ~300 px entre si.
 - Depois do pouso de uma rampa: ~500 px livres (o boneco chega muito rápido).
-- Para o loop: o boneco precisa chegar a **380+** de velocidade (descida antes e/ou Soda).
+- Para o loop: o boneco precisa chegar a **380+** de velocidade (descida antes, slide ou dash).
 
 ## Menu de pausa (ESC)
 Durante o jogo, **ESC** abre o menu: continuar, **derretimento ligado/desligado** (só para testar o mapa: desligado, o boneco não perde vida; buraco continua matando), **voltar ao último checkpoint** (igual a morrer: sorvetes, cachorros e obstáculos voltam como estavam no checkpoint) ou **recomeçar do início**. Escolhe com W/S ou setas + Enter, ou com o mouse.

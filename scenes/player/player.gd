@@ -105,6 +105,9 @@ var spawn_facing: int = 1
 
 ## Quantos sorvetes tinha ao passar no último checkpoint (o contador volta para isso ao morrer).
 var _ice_creams_at_checkpoint: int = 0
+## Multiplicador de aceleração temporário (latinha de Soda) e quanto tempo ainda dura.
+var _accel_multiplier: float = 1.0
+var _accel_boost_timer: float = 0.0
 ## Velocidade de corrida atual: sobe de base_speed até max_run_speed andando sem parar.
 var _run_speed: float = 150.0
 
@@ -267,6 +270,18 @@ func apply_speed_boost(extra_speed: float, duration: float) -> void:
 	boost_timer = maxf(boost_timer, duration)
 
 
+## Aumenta a aceleração por um tempo (latinha de Soda): `multiplier` 1.5 = +50%.
+## Vale para a aceleração no chão e no ar e para a subida da velocidade de corrida (150 → 260).
+func apply_acceleration_boost(multiplier: float, duration: float) -> void:
+	_accel_multiplier = multiplier
+	_accel_boost_timer = maxf(_accel_boost_timer, duration)
+
+
+## Multiplicador de aceleração valendo agora (1 = normal).
+func acceleration_multiplier() -> float:
+	return _accel_multiplier if _accel_boost_timer > 0.0 else 1.0
+
+
 ## Leva um golpe: perde vida, é empurrado para longe de `from_x` e fica
 ## invulnerável por um tempo. Retorna false se estava invulnerável.
 func take_hit(damage: float, from_x: float, knockback: Vector2) -> bool:
@@ -311,6 +326,7 @@ func respawn() -> void:
 	facing = spawn_facing
 	velocity = Vector2.ZERO
 	boost_timer = 0.0
+	_accel_boost_timer = 0.0
 	is_dashing = false
 	_run_speed = base_speed
 	_slide_timer = 0.0
@@ -506,6 +522,7 @@ func _update_timers(delta: float, on_floor: bool) -> void:
 		_jump_buffer_timer = jump_buffer_time
 
 	boost_timer = maxf(boost_timer - delta, 0.0)
+	_accel_boost_timer = maxf(_accel_boost_timer - delta, 0.0)
 	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
 	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
 	_dash_cooldown_timer = maxf(_dash_cooldown_timer - delta, 0.0)
@@ -543,13 +560,14 @@ func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
 			velocity.x = move_toward(velocity.x, input_dir * base_speed, turn_acceleration * delta)
 		elif absf(velocity.x) < _run_speed:
 			var accel: float = ground_acceleration if on_floor else air_acceleration
+			accel *= acceleration_multiplier()
 			velocity.x = move_toward(velocity.x, target, accel * delta)
 		elif boost_timer <= 0.0 and on_floor:
 			# Acima da velocidade de corrida: mantém o embalo e, no chão, vai perdendo aos poucos.
 			velocity.x = move_toward(velocity.x, target, momentum_decay * delta)
 		# Correndo sem parar para o mesmo lado: a velocidade de corrida vai subindo.
 		if on_floor and absf(velocity.x) >= _run_speed - 5.0:
-			_run_speed = minf(_run_speed + run_speed_gain * delta, max_run_speed)
+			_run_speed = minf(_run_speed + run_speed_gain * acceleration_multiplier() * delta, max_run_speed)
 	elif not on_slope:
 		if is_crouching and on_floor and absf(velocity.x) > base_speed:
 			# Abaixado e rápido: desliza mantendo o embalo, igual a quem segura a direção.

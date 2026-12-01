@@ -13,6 +13,8 @@ extends CanvasLayer
 @onready var deaths_label: Label = $DeathsLabel
 
 var player: Player
+## Quantos sorvetes de chocolate existem na fase (o "/13" do contador).
+var ice_cream_total: int = 0
 ## Segundos jogados na fase (para de contar quando a fase termina).
 var elapsed_time: float = 0.0
 var deaths: int = 0
@@ -34,6 +36,7 @@ func _connect_player() -> void:
 	player.ice_creams_changed.connect(_on_ice_creams_changed)
 	player.died.connect(_on_player_died)
 	_on_health_changed(player.melt.health, player.melt.max_health)
+	ice_cream_total = get_tree().get_nodes_in_group("ice_cream").size()
 	_on_ice_creams_changed(player.ice_creams_collected)
 
 
@@ -76,4 +79,4 @@ func _on_health_changed(current: float, maximum: float) -> void:
 
 
 func _on_ice_creams_changed(count: int) -> void:
-	ice_cream_label.text = "x%d" % count
+	ice_cream_label.text = "%d/%d" % [count, ice_cream_total]
