@@ -11,6 +11,10 @@ extends Node2D
 ## Quanto abaixo do fim do mapa o boneco morre (se cair para fora).
 const FALL_MARGIN := 300.0
 
+## Ligado: a câmera segue o boneco para qualquer lugar, mesmo fora do que foi pintado (bom enquanto monta o mapa).
+## Desligado: a câmera para nas bordas do mapa pintado (não mostra o "vazio" de fora). Desligar quando a fase estiver pronta.
+@export var camera_follow_everywhere: bool = true
+
 var _ending: bool = false
 var _first_ice_cream_done: bool = false
 
@@ -42,9 +46,10 @@ func _fit_to_map() -> void:
 	var left: float = used.position.x * tile.x
 	var right: float = used.end.x * tile.x
 	var bottom: float = used.end.y * tile.y
-	player.camera.limit_left = int(left)
-	player.camera.limit_right = int(right)
-	player.camera.limit_bottom = int(bottom)
+	if not camera_follow_everywhere:
+		player.camera.limit_left = int(left)
+		player.camera.limit_right = int(right)
+		player.camera.limit_bottom = int(bottom)
 	player.death_y = bottom + FALL_MARGIN
 	for child in find_children("*", "", true, false):
 		if child is Dog:
