@@ -95,7 +95,7 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 	hud.stop_timer() # O tempo da fase para ao chegar no ponto de ônibus.
 	if not GameSettings.cutscenes_enabled:
 		# Cenas desligadas: vai direto para a tela de fim.
-		end_screen.show_screen(hud.elapsed_time, hud.deaths)
+		end_screen.show_screen(hud.elapsed_time, hud.deaths, player.ice_creams_collected, hud.ice_cream_total)
 		get_tree().paused = true
 		return
 	player.set_cutscene_mode(true)
@@ -126,5 +126,5 @@ func _on_bus_stop_entered(body: Node2D) -> void:
 		await get_tree().create_timer(0.5).timeout
 		await Dialogue.play("cia_call")
 
-	end_screen.show_screen(hud.elapsed_time, hud.deaths)
+	end_screen.show_screen(hud.elapsed_time, hud.deaths, player.ice_creams_collected, hud.ice_cream_total)
 	get_tree().paused = true

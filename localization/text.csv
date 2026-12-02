@@ -55,3 +55,5 @@ GAME_TITLE,MR. SNOWMAN,MR. SNOWMAN,MR. SNOWMAN
 MENU_PLAY,Play,Jogar,Jugar
 MENU_QUIT,Quit,Sair,Salir
 MENU_LANGUAGE,Language: %s,Idioma: %s,Idioma: %s
+SCORE_ICE_CREAMS,Ice creams: %d/%d,Sorvetes: %d/%d,Helados: %d/%d
+SCORE_TOTAL,TOTAL,TOTAL,TOTAL
