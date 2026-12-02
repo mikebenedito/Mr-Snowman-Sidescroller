@@ -422,7 +422,8 @@ position = Vector2(3380, -81)
 position = Vector2(3404, -81)
 
 [node name="IceCreamTruck" parent="." unique_id=1964700057 instance=ExtResource("9_a1fkt")]
-position = Vector2(2314, 348)
+position = Vector2(2313, 351)
+facing = -1
 
 [node name="Car2" parent="." unique_id=1297480410 instance=ExtResource("11_3iqv1")]
 position = Vector2(892, 496)
@@ -474,7 +475,7 @@ position = Vector2(2526, 318)
 position = Vector2(63, 402)
 
 [node name="IceCreamTruck4" parent="." unique_id=1208696240 instance=ExtResource("9_a1fkt")]
-position = Vector2(45, 1038)
+position = Vector2(45, 1040)
 
 [node name="Car3" parent="." unique_id=1330374390 instance=ExtResource("11_3iqv1")]
 position = Vector2(192, 1040)

@@ -80,7 +80,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Inimigos:** sim. Atrapalham o movimento e alguns têm ataques que aceleram o derretimento.
 - **Falas:** caixa de texto na parte de baixo da tela com **retrato** de quem fala; o jogo pausa e avança com Enter (ação `ui_accept`). Falas curtas durante a ação (ex.: CIA no caminhão) podem aparecer **sem pausar**, passando sozinhas.
 - **Texto das falas:** Claude escreve o rascunho, usuário revisa. Ficam em `localization/text.csv`.
-- **Idiomas:** **inglês é o idioma principal**; português também. Escolha no menu (Fase 5). Todo texto visível do jogo usa **chaves de tradução** (ex.: `HINT_JUMP`), nunca texto fixo no código/cena.
+- **Idiomas:** **inglês é o idioma principal**; português e espanhol também. Escolha no menu inicial (fica salva). Texto novo precisa das 3 colunas no CSV (`en`, `pt_BR`, `es`). Todo texto visível do jogo usa **chaves de tradução** (ex.: `HINT_JUMP`), nunca texto fixo no código/cena.
 - **Duração da fase 1 (tutorial):** ~3 a 4 minutos para quem joga bem.
 - **Plataforma:** PC, teclado (controle pode vir depois — ver regra do Input Map).
 - **Arte:** pixel art, nenhum sprite ainda (começar com formas simples/placeholders).
@@ -112,14 +112,14 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 
 ## Arquivos principais
 
-- `scenes/ui/main_menu.tscn` + `.gd` — **menu inicial (cena que abre com o jogo, `run/main_scene`)**: título, Jogar (abre `main.tscn`) e Sair. W/S ou setas + Enter, ou mouse. Textos `GAME_TITLE`, `MENU_*`.
+- `scenes/ui/main_menu.tscn` + `.gd` — **menu inicial (cena que abre com o jogo, `run/main_scene`)**: título, Jogar (abre `main.tscn`), **seletor de idioma** (Enter/clique = próximo; A/D ou setas = anterior/próximo) e Sair. W/S ou setas + Enter, ou mouse. Textos `GAME_TITLE`, `MENU_*`.
 - `scenes/main.tscn` — o jogo; carrega a fase 1 (`street_level.tscn`). Aberta pelo botão Jogar.
 - `scenes/levels/street_level.tscn` + `.gd` — **Fase 1: A Rua (tutorial)**. Falas/cenas **ligadas** (ver decisão de 2026-12-01). `end_agents_walk`: quanto os agentes do final andam (negativo = vêm da direita). `camera_follow_everywhere` (Inspetor do nó StreetLevel, padrão ligado enquanto o usuário monta o mapa): câmera sem limites; desligar quando a fase estiver pronta. **O usuário monta o mapa sozinho** com tiles (decisão de 2026-11-30): cena nova com só o básico (céu, casa + poça, nó `Terrain` com um chão inicial, gavetas vazias `Rails/KillZones/Checkpoints/Obstacles/Enemies/NPCs/IceCreams/Triggers/Hints`, Player, HUD, EndScreen). O script se adapta ao mapa: limites da câmera e `death_y` saem de `Terrain.get_used_rect()`; abertura só se existir `Props/MsSnowmanPuddle`; final só se existir `BusStopTrigger` (+ `Props/Bus`, `EndAgents` opcionais). A versão antiga (polígonos, linha 1 do esboço) ficou só no Git (commit f8bbeee e anteriores; a linha 1 montada pelo Claude nunca foi commitada).
 - `scenes/levels/test_level.tscn` — fase de teste/debug das mecânicas (abrir e apertar F6).
-- **Autoloads:** `Settings` (`scripts/settings.gd`, idioma, padrão `"en"`; opções de teste) e `Dialogue` (`scenes/ui/dialogue_box.tscn`).
+- **Autoloads:** `Settings` (`scripts/settings.gd`: idioma — `LANGUAGES`, padrão `"en"`, `set_language()` só aplica, `cycle_language()` troca e salva em `user://settings.cfg`; opções de teste) e `Dialogue` (`scenes/ui/dialogue_box.tscn`).
 - `scripts/dialogue_data.gd` — `DialogueData.LINES`: todas as conversas (`id` → lista de `[personagem, chave_texto]`). Uso: `await Dialogue.play("id", pausar)`.
 - `scripts/dialogue_trigger.gd` — `DialogueTrigger` (Area2D): toca uma conversa quando o Player passa (uma vez).
-- `localization/text.csv` — **todos os textos** (colunas `en`, `pt_BR`). O Godot gera os `.translation` ao importar (ignorados no git).
+- `localization/text.csv` — **todos os textos** (colunas `en`, `pt_BR`, `es`). O Godot gera os `.translation` ao importar (ignorados no git).
 - `scenes/ui/pause_menu.tscn` + `.gd` — **autoload `PauseMenu`**: ESC (ação `pause`) abre/fecha. Continuar / voltar ao último checkpoint (`player.die()`, igual a morrer) / recomeçar do início (`reload_current_scene`). W/S (ações `menu_up`/`menu_down`) ou setas + Enter, ou mouse. Não abre se a árvore já está pausada (falas, tela de fim) nem com `controls_enabled` falso (cenas). Textos `PAUSE_*`.
 - `scenes/ui/portrait.gd` — retratos provisórios por personagem. `scenes/ui/end_screen.tscn` — tela "Fase completa" (Enter recomeça).
 - `scenes/props/prop.gd` (`Prop`: casa, poça, ônibus, ponto, cone, placa) e `npc.gd` (`Npc`: carteiro, agentes Jones/Brown, motorista) — só visuais.
@@ -285,6 +285,8 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-12-02** — **Controles únicos** (pedido do usuário): W **ou** Espaço pula, Shift sozinho = dash para onde o boneco olha (`facing`). Removidos: opção de controles do menu de pausa, esquemas no `settings.gd`, textos `PAUSE_CONTROLS`/`KEY_NAME_*` e `{jump}`/`{dash}` nas dicas (o texto das teclas é fixo). Teclas só no Input Map.
 - **2026-12-02** — Bug: `HintSlope` não aparecia. Pulando nas plataformas embaixo do caminhão, ela aparecia e já sumia de vez (mesmo limite vertical de 200 px para os dois). Agora aparece a até 110 px na vertical e só some a mais de 300 px (`APPEAR_HEIGHT` / `DISAPPEAR_HEIGHT` no `hint.gd`).
 - **2026-12-02** — **Tempo da fase só começa depois da conversa da Ms Snowman** (`hud.start_timer()` no fim da abertura; sem abertura, conta desde o início). **Opção de derretimento removida do menu de pausa**; `GameSettings.melting_enabled` continua no código só para testes. Pedidos do usuário.
+- **2026-12-02** — **Seletor de idioma no menu inicial**: inglês, português e espanhol (pedido do usuário). Espanhol traduzido pelo Claude (latino neutro, "tú"); falta alguém revisar. A escolha fica salva (decisão do Claude).
+- **2026-12-02** — Mr Snowman sempre passa **na frente dos caminhões de sorvete** (pedido do usuário): `z_index = -1` na raiz de `ice_cream_truck.tscn`.
 - **2026-12-02** — **Menu inicial** simples, só com Jogar e Sair (pedido do usuário). Visual provisório (fundo liso + título).
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.
