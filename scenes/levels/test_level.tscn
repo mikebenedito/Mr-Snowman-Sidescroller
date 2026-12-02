@@ -1,7 +1,7 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene format=3 uid="uid://byle5hhnei4ct"]
 
-[ext_resource type="Script" path="res://scenes/levels/test_level.gd" id="1_level"]
-[ext_resource type="Script" path="res://scripts/terrain.gd" id="2_terrain"]
+[ext_resource type="Script" uid="uid://lxwjsf7x00s6" path="res://scenes/levels/test_level.gd" id="1_level"]
+[ext_resource type="Script" uid="uid://bt2j4vdsrds8v" path="res://scripts/terrain.gd" id="2_terrain"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://scenes/collectibles/ice_cream.tscn" id="4_icecream"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
@@ -10,18 +10,18 @@
 [ext_resource type="PackedScene" path="res://scenes/obstacles/mailbox.tscn" id="8_mailbox"]
 [ext_resource type="PackedScene" path="res://scenes/obstacles/car.tscn" id="9_car"]
 [ext_resource type="PackedScene" path="res://scenes/obstacles/grill.tscn" id="10_grill"]
-[ext_resource type="Script" path="res://scenes/obstacles/fence.gd" id="11_fence"]
+[ext_resource type="Script" uid="uid://c0gan124jk2my" path="res://scenes/obstacles/fence.gd" id="11_fence"]
 [ext_resource type="PackedScene" path="res://scenes/checkpoints/ice_cream_truck.tscn" id="12_truck"]
 [ext_resource type="PackedScene" path="res://scenes/collectibles/soda_can.tscn" id="13_soda"]
 [ext_resource type="PackedScene" path="res://scenes/rails/speed_loop.tscn" id="14_loop"]
 
-[node name="TestLevel" type="Node2D"]
+[node name="TestLevel" type="Node2D" unique_id=1936103268]
 script = ExtResource("1_level")
 
-[node name="Background" type="CanvasLayer" parent="."]
+[node name="Background" type="CanvasLayer" parent="." unique_id=1114437052]
 layer = -10
 
-[node name="Sky" type="ColorRect" parent="Background"]
+[node name="Sky" type="ColorRect" parent="Background" unique_id=1494410641]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -29,125 +29,126 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.56, 0.72, 0.86, 1)
 
-[node name="Ground" type="StaticBody2D" parent="."]
+[node name="Ground" type="StaticBody2D" parent="." unique_id=202064741]
 script = ExtResource("2_terrain")
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground" unique_id=1404702513]
 polygon = PackedVector2Array(-320, -300, -300, -300, -300, 200, 300, 200, 450, 260, 650, 260, 800, 180, 950, 180, 1250, 330, 1550, 330, 1700, 250, 1900, 250, 2100, 400, 3400, 400, 3400, 900, -320, 900)
 
-[node name="Ground2" type="StaticBody2D" parent="."]
+[node name="Ground2" type="StaticBody2D" parent="." unique_id=221799569]
 script = ExtResource("2_terrain")
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground2"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground2" unique_id=155926300]
 polygon = PackedVector2Array(3480, 400, 3950, 400, 4250, 550, 4500, 550, 4500, 900, 3480, 900)
 
-[node name="Ground3" type="StaticBody2D" parent="."]
+[node name="Ground3" type="StaticBody2D" parent="." unique_id=247435947]
 script = ExtResource("2_terrain")
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground3"]
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Ground3" unique_id=1350063255]
 polygon = PackedVector2Array(4600, 550, 6000, 550, 6000, -300, 6020, -300, 6020, 900, 4600, 900)
 
-[node name="Platform1" type="StaticBody2D" parent="."]
+[node name="Platform1" type="StaticBody2D" parent="." unique_id=1531034380]
 position = Vector2(100, 145)
 script = ExtResource("2_terrain")
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform1"]
-one_way_collision = true
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform1" unique_id=571230550]
 polygon = PackedVector2Array(0, 0, 80, 0, 80, 8, 0, 8)
+one_way_collision = true
 
-[node name="Platform2" type="StaticBody2D" parent="."]
+[node name="Platform2" type="StaticBody2D" parent="." unique_id=908688671]
 position = Vector2(960, 125)
 script = ExtResource("2_terrain")
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform2"]
-one_way_collision = true
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform2" unique_id=2115889011]
 polygon = PackedVector2Array(0, 0, 70, 0, 70, 8, 0, 8)
+one_way_collision = true
 
-[node name="Platform3" type="StaticBody2D" parent="."]
+[node name="Platform3" type="StaticBody2D" parent="." unique_id=1071375686]
 position = Vector2(1720, 190)
 script = ExtResource("2_terrain")
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform3"]
-one_way_collision = true
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform3" unique_id=300928029]
 polygon = PackedVector2Array(0, 0, 60, 0, 60, 8, 0, 8)
+one_way_collision = true
 
-[node name="Platform4" type="StaticBody2D" parent="."]
+[node name="Platform4" type="StaticBody2D" parent="." unique_id=855572737]
 position = Vector2(1820, 140)
 script = ExtResource("2_terrain")
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform4"]
-one_way_collision = true
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Platform4" unique_id=340503487]
 polygon = PackedVector2Array(0, 0, 60, 0, 60, 8, 0, 8)
+one_way_collision = true
 
-[node name="IceCreamTruck" parent="." instance=ExtResource("12_truck")]
+[node name="IceCreamTruck" parent="." unique_id=877692336 instance=ExtResource("12_truck")]
 position = Vector2(2750, 400)
 
-[node name="Obstacles" type="Node2D" parent="."]
+[node name="Obstacles" type="Node2D" parent="." unique_id=1425467577]
 
-[node name="TrashCan" parent="Obstacles" instance=ExtResource("7_trash")]
+[node name="TrashCan" parent="Obstacles" unique_id=1443919095 instance=ExtResource("7_trash")]
 position = Vector2(3050, 400)
 
-[node name="Mailbox" parent="Obstacles" instance=ExtResource("8_mailbox")]
+[node name="Mailbox" parent="Obstacles" unique_id=967182987 instance=ExtResource("8_mailbox")]
 position = Vector2(3250, 400)
 
-[node name="Car" parent="Obstacles" instance=ExtResource("9_car")]
+[node name="Car" parent="Obstacles" unique_id=1052047105 instance=ExtResource("9_car")]
 position = Vector2(3620, 400)
 
-[node name="Grill" parent="Obstacles" instance=ExtResource("10_grill")]
+[node name="Grill" parent="Obstacles" unique_id=396955416 instance=ExtResource("10_grill")]
 position = Vector2(3820, 400)
 
-[node name="DogStart" type="Marker2D" parent="."]
+[node name="DogStart" type="Marker2D" parent="." unique_id=1344805399]
 position = Vector2(2950, 400)
 
-[node name="DogStopFence" type="Node2D" parent="."]
+[node name="DogStopFence" type="Node2D" parent="." unique_id=1550154609]
 position = Vector2(4440, 550)
 script = ExtResource("11_fence")
 
-[node name="Dog" parent="." node_paths=PackedStringArray("start_marker", "stop_marker") instance=ExtResource("6_dog")]
+[node name="Dog" parent="." unique_id=282050606 node_paths=PackedStringArray("start_marker", "stop_marker") instance=ExtResource("6_dog")]
 position = Vector2(2650, 400)
 start_marker = NodePath("../DogStart")
 stop_marker = NodePath("../DogStopFence")
 
-[node name="IceCreams" type="Node2D" parent="."]
+[node name="IceCreams" type="Node2D" parent="." unique_id=240909274]
 
-[node name="Chocolate1" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Chocolate1" parent="IceCreams" unique_id=1204009556 instance=ExtResource("4_icecream")]
 position = Vector2(220, 186)
 
-[node name="Soda1" parent="IceCreams" instance=ExtResource("13_soda")]
+[node name="Soda1" parent="IceCreams" unique_id=1583805936 instance=ExtResource("13_soda")]
 position = Vector2(560, 246)
 
-[node name="Chocolate2" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Chocolate2" parent="IceCreams" unique_id=933453344 instance=ExtResource("4_icecream")]
 position = Vector2(995, 111)
 
-[node name="Soda2" parent="IceCreams" instance=ExtResource("13_soda")]
+[node name="Soda2" parent="IceCreams" unique_id=495688377 instance=ExtResource("13_soda")]
 position = Vector2(1400, 316)
 
-[node name="Chocolate3" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Chocolate3" parent="IceCreams" unique_id=1458247041 instance=ExtResource("4_icecream")]
 position = Vector2(1850, 126)
 
-[node name="Chocolate4" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Chocolate4" parent="IceCreams" unique_id=886344801 instance=ExtResource("4_icecream")]
 position = Vector2(2300, 386)
 
-[node name="Chocolate6" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Chocolate6" parent="IceCreams" unique_id=483064247 instance=ExtResource("4_icecream")]
 position = Vector2(3615, 356)
 
-[node name="Chocolate5" parent="IceCreams" instance=ExtResource("4_icecream")]
+[node name="Chocolate5" parent="IceCreams" unique_id=281366687 instance=ExtResource("4_icecream")]
 position = Vector2(4380, 536)
 
-[node name="Loop" parent="." instance=ExtResource("14_loop")]
-position = Vector2(5000, 550)
-
-[node name="Soda3" parent="IceCreams" instance=ExtResource("13_soda")]
+[node name="Soda3" parent="IceCreams" unique_id=1994409434 instance=ExtResource("13_soda")]
 position = Vector2(4760, 536)
 
-[node name="Player" parent="." instance=ExtResource("3_player")]
+[node name="Loop" parent="." unique_id=504121135 instance=ExtResource("14_loop")]
+position = Vector2(5000, 550)
+
+[node name="Player" parent="." unique_id=1163944622 instance=ExtResource("3_player")]
 position = Vector2(0, 198)
 
-[node name="HUD" parent="." instance=ExtResource("5_hud")]
+[node name="HUD" parent="." unique_id=718070503 instance=ExtResource("5_hud")]
+visible = false
 
-[node name="DebugLayer" type="CanvasLayer" parent="."]
+[node name="DebugLayer" type="CanvasLayer" parent="." unique_id=448369225]
 
-[node name="DebugLabel" type="Label" parent="DebugLayer"]
+[node name="DebugLabel" type="Label" parent="DebugLayer" unique_id=1309200237]
 offset_left = 380.0
 offset_top = 4.0
 offset_right = 476.0

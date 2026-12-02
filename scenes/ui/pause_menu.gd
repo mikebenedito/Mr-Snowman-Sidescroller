@@ -1,11 +1,10 @@
 extends CanvasLayer
 ## Menu de pausa (autoload "PauseMenu"). Abre com ESC (ação "pause").
-## Opções: continuar, esquema de controles (Espaço/Shift ou W/Espaço, salvo entre sessões),
-## ligar/desligar o derretimento (teste do mapa), voltar ao último checkpoint, recomeçar a fase do início.
+## Opções: continuar, ligar/desligar o derretimento (teste do mapa), voltar ao último checkpoint, recomeçar a fase do início.
 ## Escolhe com W/S (ações menu_up/menu_down) ou setas + Enter, ou com o mouse.
 ## Não abre durante falas, cenas (cutscenes) ou a tela de fim — nesses momentos o jogo já está parado.
 
-const OPTIONS := ["PAUSE_RESUME", "PAUSE_CONTROLS", "PAUSE_MELT", "PAUSE_CHECKPOINT", "PAUSE_RESTART"]
+const OPTIONS := ["PAUSE_RESUME", "PAUSE_MELT", "PAUSE_CHECKPOINT", "PAUSE_RESTART"]
 const COLOR_NORMAL := Color("c9d6e3")
 const COLOR_SELECTED := Color("ffd34d")
 
@@ -127,10 +126,6 @@ func _confirm() -> void:
 	match OPTIONS[_selected]:
 		"PAUSE_RESUME":
 			_close()
-		"PAUSE_CONTROLS":
-			# Troca o esquema na hora e salva. O menu continua aberto.
-			GameSettings.cycle_control_scheme()
-			_select(_selected)
 		"PAUSE_MELT":
 			# Só para testes do mapa. O menu continua aberto.
 			GameSettings.melting_enabled = not GameSettings.melting_enabled
@@ -146,12 +141,9 @@ func _confirm() -> void:
 			get_tree().reload_current_scene()
 
 
-## Texto da opção (a do derretimento mostra se está ligado; a de controles, as teclas atuais).
+## Texto da opção (a do derretimento mostra se está ligado).
 func _option_key(i: int) -> String:
 	match OPTIONS[i]:
 		"PAUSE_MELT":
 			return "PAUSE_MELT_ON" if GameSettings.melting_enabled else "PAUSE_MELT_OFF"
-		"PAUSE_CONTROLS":
-			return tr("PAUSE_CONTROLS").format({
-				"jump": GameSettings.key_name("jump"), "dash": GameSettings.key_name("dash")})
 	return OPTIONS[i]

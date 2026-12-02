@@ -39,7 +39,7 @@ Montada em `scenes/levels/street_level.tscn`. Falas em `localization/text.csv` (
 | Derretendo + chocolate | Barra de vida, sorvete cura |
 | 1ª perseguição (rua em descida) | Ladeira + segurar S |
 | Latas de lixo / caixas de correio | Pular (W) |
-| Primeiro buraco | Dash (Espaço + direção) |
+| Primeiro buraco | Dash (Shift) |
 | 2ª perseguição | Sorvete de morango (boost) para escapar |
 | Caminhão de sorvete da CIA | Checkpoint |
 

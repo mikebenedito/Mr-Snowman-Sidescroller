@@ -180,9 +180,9 @@ func _physics_process(delta: float) -> void:
 		_update_visual(delta)
 		return
 
-	# Dash: Espaço + A ou D. Espaço sozinho não faz nada. Recarrega sozinho.
-	if controls_enabled and Input.is_action_just_pressed("dash") and input_dir != 0 and can_dash() and _hurt_timer <= 0.0:
-		_start_dash(input_dir)
+	# Dash: sempre na direção em que o boneco está olhando. Recarrega sozinho.
+	if controls_enabled and Input.is_action_just_pressed("dash") and can_dash() and _hurt_timer <= 0.0:
+		_start_dash(facing)
 
 	# Slide: apertar S correndo.
 	if controls_enabled and Input.is_action_just_pressed("crouch") and can_slide() and not is_dashing and _hurt_timer <= 0.0:

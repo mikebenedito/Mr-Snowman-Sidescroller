@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/end_screen.tscn" id="16_end"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/dog.tscn" id="18_aaru4"]
 [ext_resource type="Script" uid="uid://bx4w6wd1b0nvk" path="res://scripts/dialogue_trigger.gd" id="19_dtrig"]
+[ext_resource type="PackedScene" path="res://scenes/level_parts/hint.tscn" id="20_hint"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_sign"]
 font_size = 8
@@ -165,7 +166,7 @@ script = ExtResource("19_dtrig")
 dialogue_id = "melting"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Triggers/Melting" unique_id=742040128]
-position = Vector2(-30, -100)
+position = Vector2(37, -99)
 shape = SubResource("RectangleShape2D_talk")
 
 [node name="Dog1" type="Area2D" parent="Triggers" unique_id=127085820]
@@ -198,6 +199,40 @@ shape = SubResource("RectangleShape2D_cia")
 
 [node name="Hints" type="Node2D" parent="." unique_id=102723866]
 
+[node name="HintMove" parent="Hints" unique_id=477963154 instance=ExtResource("20_hint")]
+offset_left = 65.0
+offset_top = 104.0
+offset_right = 365.0
+offset_bottom = 120.0
+disappear_distance = 120.0
+
+[node name="HintJump" parent="Hints" unique_id=1758039479 instance=ExtResource("20_hint")]
+offset_left = 138.0
+offset_top = 136.0
+offset_right = 438.0
+offset_bottom = 152.0
+text = "HINT_JUMP"
+appear_distance = 50.0
+disappear_distance = 120.0
+
+[node name="HintSlope" parent="Hints" unique_id=17192824 instance=ExtResource("20_hint")]
+offset_left = 2221.0
+offset_top = -383.0
+offset_right = 2521.0
+offset_bottom = -367.0
+text = "HINT_SLOPE"
+appear_distance = 150.0
+disappear_distance = 200.0
+
+[node name="HintDash" parent="Hints" unique_id=1805868388 instance=ExtResource("20_hint")]
+offset_left = 3009.0
+offset_top = -186.0
+offset_right = 3309.0
+offset_bottom = -170.0
+text = "HINT_DASH"
+appear_distance = 350.0
+disappear_distance = 350.0
+
 [node name="Player" parent="." unique_id=2103653661 instance=ExtResource("3_player")]
 position = Vector2(215, 190)
 
@@ -206,7 +241,7 @@ position = Vector2(215, 190)
 [node name="EndScreen" parent="." unique_id=661939304 instance=ExtResource("16_end")]
 
 [node name="IceCream8" parent="." unique_id=510902257 instance=ExtResource("7_w7ed3")]
-position = Vector2(915, 181)
+position = Vector2(852, 162)
 
 [node name="IceCream10" parent="." unique_id=1842304699 instance=ExtResource("7_w7ed3")]
 position = Vector2(976, 84)
@@ -221,7 +256,7 @@ position = Vector2(915, -58)
 position = Vector2(1135, -81)
 
 [node name="IceCreamTruck3" parent="." unique_id=1613064840 instance=ExtResource("9_a1fkt")]
-position = Vector2(2344, -320)
+position = Vector2(2293, -319)
 
 [node name="Car" parent="." unique_id=1163025810 instance=ExtResource("11_3iqv1")]
 position = Vector2(373, 194)

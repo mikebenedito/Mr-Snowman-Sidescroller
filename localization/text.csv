@@ -28,13 +28,13 @@ BUS_2,"I made it! North Pole, here I come!","Consegui! Polo Norte, me aguarde!"
 END_1,"Boss? It's Jones. We found something... unusual.","Chefe? É o Jones. Encontramos algo... incomum."
 END_2,"A walking, talking snowman. Headed for the airport.","Um boneco de neve que anda e fala. Indo pro aeroporto."
 END_3,"...Yes, sir. Area 51 will want to see this.","...Sim, senhor. A Área 51 vai querer ver isso."
-HINT_MOVE,A / D — Walk,A / D — Andar
-HINT_JUMP,{jump} — Jump (hold to jump higher),{jump} — Pular (segure para pular mais alto)
-HINT_SLOPE,Hold S on slopes to slide faster,Segure S nas ladeiras para deslizar mais rápido
-HINT_DASH,{dash} + A / D — Dash (recharges by itself),{dash} + A / D — Dash (recarrega sozinho)
+HINT_MOVE,Press A and D to move,Aperte A e D para se movimentar
+HINT_JUMP,Press SPACE/W to jump,Aperte ESPAÇO/W para pular
+HINT_SLOPE,Hold S to go down the ramp faster,Segure S para descer a rampa mais rápido
+HINT_DASH,Press SHIFT to dash,Aperte SHIFT para dar um dash
 HINT_SODA,Red soda can = speed boost!,Latinha vermelha de Soda = boost de velocidade!
 HINT_SLIDE,Running + S = SLIDE boost!,Correndo + S = SLIDE com boost!
-HINT_RAMP,Ramp + {jump} = GIANT jump!,Rampa + {jump} = pulo GIGANTE!
+HINT_RAMP,Ramp + SPACE/W = GIANT jump!,Rampa + ESPAÇO/W = pulo GIGANTE!
 HINT_KEEP_MOVING,Keep moving to keep your speed!,Continue se movendo para manter a velocidade!
 HINT_LOOP,Go fast to make the loop! (Soda helps),Vá rápido para dar a volta no loop! (A Soda ajuda)
 SIGN_BUS,AIRPORT BUS →,ÔNIBUS AEROPORTO →
@@ -53,7 +53,6 @@ PAUSE_MELT_OFF,Melting: OFF (test),Derretimento: DESLIGADO (teste)
 STATS_TIME,Time: %s,Tempo: %s
 STATS_DEATHS,Deaths: %d,Mortes: %d
 SIGN_BUS_LEFT,← AIRPORT BUS,← ÔNIBUS AEROPORTO
-PAUSE_CONTROLS,Controls: Jump {jump} · Dash {dash},Controles: Pular {jump} · Dash {dash}
-KEY_NAME_SPACE,SPACE,ESPAÇO
-KEY_NAME_SHIFT,SHIFT,SHIFT
-KEY_NAME_W,W,W
+GAME_TITLE,MR. SNOWMAN,MR. SNOWMAN
+MENU_PLAY,Play,Jogar
+MENU_QUIT,Quit,Sair
