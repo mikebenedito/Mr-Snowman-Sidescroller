@@ -24,5 +24,5 @@ func set_language(code: String) -> void:
 static var cutscenes_enabled: bool = true
 
 ## Só para testes do mapa: desligado = o boneco não perde vida (não derrete, ações e golpes não gastam).
-## Troca pelo menu de pausa (ESC). Cair em buraco continua matando.
+## Só muda aqui no código (a opção do menu de pausa foi removida). Cair em buraco continua matando.
 static var melting_enabled: bool = true

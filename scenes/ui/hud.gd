@@ -48,7 +48,12 @@ func _process(delta: float) -> void:
 		_update_time_label()
 
 
-## Para o relógio (fim da fase).
+## Liga o relógio (fim da conversa da abertura).
+func start_timer() -> void:
+	timer_running = true
+
+
+## Para o relógio (abertura e fim da fase).
 func stop_timer() -> void:
 	timer_running = false
 	_update_time_label()

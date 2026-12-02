@@ -66,11 +66,13 @@ func _play_intro() -> void:
 	var move_hint := get_node_or_null("Hints/HintMove") as Hint
 	if move_hint:
 		move_hint.visible = false # A dica de andar só aparece depois da conversa.
+	hud.stop_timer() # O tempo da fase só começa depois da conversa.
 	player.set_cutscene_mode(true)
 	player.facing = -1 # Olhando para a poça da Ms Snowman.
 	await get_tree().create_timer(1.2).timeout
 	await Dialogue.play("intro")
 	player.set_cutscene_mode(false)
+	hud.start_timer()
 	if move_hint:
 		move_hint.appear()
 
