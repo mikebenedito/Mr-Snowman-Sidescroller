@@ -55,9 +55,9 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Velocidade andando:** andando sempre na mesma direção, a velocidade **sobe aos poucos de 150 até 260** (~5 s). Parar, virar ou bater num obstáculo volta para 150.
 - **Sem velocidade máxima:** ladeira + slide + dash se somam **sem limite**. **No chão**, sem usar essas coisas, a velocidade extra **vai caindo aos poucos** até a velocidade de corrida (~250–260). **No ar a velocidade não cai.**
 - **Slide (estilo Apex Legends):** correndo, apertar **S** dá um **boost forte (+200) por ~0,4 s**; depois os +200 do slide somem rápido (o resto do embalo, ex.: da ladeira, continua). Só funciona correndo. **Recarga de 1,5 s.** **Gasta 10% de vida.**
-- **Derretimento (= vida):** diminui sempre. **Parado, derrete por completo em 60 s.** **Toda ação gasta um pouquinho a mais** (andar/deslizar, pular, dash), então o jogador precisa pegar sorvetes constantemente. Ataques de inimigos fazem derreter mais rápido.
+- **Derretimento (= vida):** diminui sempre. **Parado, derrete por completo em 45 s.** **Toda ação gasta um pouquinho a mais** (andar/deslizar, pular, dash), então o jogador precisa pegar sorvetes constantemente. Ataques de inimigos fazem derreter mais rápido.
   - O efeito de derreter é **só visual** (não altera física/velocidade): o **boneco encolhe** conforme perde vida.
-  - **HUD: termômetro** mostra a vida. Visual a ajustar depois.
+  - **HUD: termômetro** (canto superior esquerdo) mostra a vida como temperatura: começa embaixo/azul (gelado) e **sobe** conforme derrete.
 - **Coletáveis:**
   - **Sorvete de chocolate** — o único que cura de verdade (reverte parte do derretimento). Conta no contador de sorvetes.
   - **Latinha de Soda** (vermelha, marca inventada — **nunca usar marcas reais** como Coca-Cola) — **Sugar Rush por 3 s** (+300% de aceleração, corrida até 400, golpes tiram vida mas não empurram, rastro vermelho e barrinha no HUD) **+ cura só 5%**. **Não conta** no contador de sorvetes.
@@ -173,10 +173,10 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Zigue-zague:** linhas separadas por ~700 px na vertical; o fundo dos polígonos da linha 1 fica em y=1050. Todo buraco precisa de `KillZone`. Depois de um lançamento forte (U, rampa) a plataforma de pouso precisa ser longa (U + pulo a 600 px/s voa ~1.400 px).
 
 ### Derretimento e sorvetes (Fases 2–3) — valores iniciais
-- Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 10%. Slide: 10%.
+- Parado: 2,222%/s (45 s). Andando/deslizando: +1%/s (anda sem parar = 31 s). Pulo: 5%. Dash: 10%. Slide: 10%.
 - Sorvete de chocolate: +20% de vida, conta no contador. Latinha de Soda: +5% de vida + Sugar Rush de 3 s, não conta.
 - Contador de sorvetes no HUD mostra `pegos/total` (ex.: `0/41`); o total = quantos `IceCream` existem na fase (grupo `"ice_cream"`). Fase 1 montada pelo usuário tem 41.
-- Boneco encolhe até 60% do tamanho (visual). Termômetro: azul (cheio) → amarelo → vermelho, pisca abaixo de 25%.
+- Boneco encolhe até 60% do tamanho (visual). Termômetro: vida cheia = líquido embaixo, azul; sobe → amarelo → vermelho, pisca abaixo de 25% de vida.
 - Morrer (derreter ou cair) → renasce em `spawn_position` com vida cheia **e dash carregado**. Voltam **só os sorvetes pegos depois do último checkpoint** (os de antes ficam garantidos), e o **contador de sorvetes volta ao valor que tinha no checkpoint** (`Player.set_checkpoint()` salva posição + contagem e emite `checkpoint_reached`). Assim o total nunca passa do número de sorvetes do mapa (fase 1: 13). Vale para todos os coletáveis (`Pickup`).
 - Cachorro quando o jogador morre: **sempre volta para a posição inicial e espera** (`Dog.reset()`), mesmo que já estivesse parado na cerca. Se o jogador renascer já depois do cachorro (na mesma altura), ele começa a correr 0,5 s depois. Se o cachorro cair num buraco, reaparece atrás do jogador.
 
@@ -292,6 +292,8 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-12-02** — **Churrasqueiro corredor** (pedido do usuário): `Npc.run_along_grills` acha sozinho a fileira de churrasqueiras em volta e corre de uma ponta à outra, jogando o hambúrguer de cada uma para o alto. Ligado no `GrillerKing` (caixa das 21 churrasqueiras). Só visual; no editor fica parado.
 - **2026-12-02** — Churrasqueiros dizem "Just grilling, man..." em texto simples em cima da cabeça, igual ao latido dos cachorros (`SpeechLabel` em `griller.tscn`, textos `GRILLER_1` a `GRILLER_8`, sorteados cada vez que o boneco chega perto, sem repetir o último; `SPEECH_COUNT` no `npc.gd`). **A fala aparece com o boneco a até 160 px (`speech_distance`) e some quando ele passa**; volta se ele voltar. Usuário testou e aprovou o corredor, que se chama **`GrillerKing`** (antes `Griller2`).
 - **2026-12-02** — **Soda = Sugar Rush** (ideia do usuário; a aceleração de +50% por 1 s não fazia diferença): 3 s com aceleração 4x, velocidade de corrida até **400** (normal 260; ao acabar, cai aos poucos no chão), **imune a knockback mas ainda toma dano** (`take_hit` não mexe na velocidade), rastro vermelho (`DashTrail.rush_colors`) e barrinha no HUD (`sugar_rush_bar.gd`). Churrasqueira continua sólida. As 3 latinhas do mapa voltaram aos valores padrão.
+- **2026-12-02** — **Termômetro agora sobe conforme esquenta** (pedido do usuário; antes descia junto com a vida). Foi testado ao lado do boneco e o usuário **não gostou** (tira a atenção): continua no canto superior esquerdo. **Derrete parado em 45 s** (antes 60).
+- **2026-12-02** — **Derretimento mais perigoso** (mudança feita pelo usuário: o jogo é sobre derreter e não dava perigo): andar 0,5 → **1%/s**, pulo 1 → **5%**. Dash e slide continuam 10%, sorvete 20%. Usuário também tirou a `SodaCan` (368,155) e pôs a `TrashCan5` (319,527) na fase 1.
 - **2026-12-02** — **Menu inicial** simples, só com Jogar e Sair (pedido do usuário). Visual provisório (fundo liso + título).
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

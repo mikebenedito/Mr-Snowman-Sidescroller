@@ -1,7 +1,7 @@
 @tool
 extends Control
-## Termômetro do HUD: mostra a vida do Mr Snowman.
-## Cheio = azul gelado; vazio = vermelho. Pisca quando está quase derretendo.
+## Termômetro do HUD: mostra a vida do Mr Snowman como TEMPERATURA.
+## Vida cheia = líquido embaixo, azul gelado; conforme derrete, sobe e fica vermelho. Pisca quando está quase derretendo.
 ## Desenho provisório (Fase 6 troca por pixel art).
 
 const OUTLINE := Color("1e2430")
@@ -11,7 +11,7 @@ const WARM := Color("ffd34d")
 const HOT := Color("ff4b3a")
 const TUBE_HEIGHT := 54.0
 
-## Vida de 0.0 a 1.0.
+## Vida de 0.0 a 1.0 (o líquido mostra o contrário: 0.0 de vida = cheio até o topo).
 @export_range(0.0, 1.0) var ratio: float = 1.0:
 	set(value):
 		ratio = clampf(value, 0.0, 1.0)
@@ -42,11 +42,10 @@ func _draw() -> void:
 	# Vidro
 	draw_rect(Rect2(3, 1, 8, TUBE_HEIGHT + 3), GLASS)
 	draw_circle(Vector2(7, TUBE_HEIGHT + 9), 7.0, GLASS)
-	# Líquido
-	var h: float = round(TUBE_HEIGHT * ratio)
+	# Líquido: o bulbo está sempre cheio e o tubo sobe conforme esquenta.
+	var h: float = round(TUBE_HEIGHT * (1.0 - ratio))
 	draw_rect(Rect2(5, 2 + TUBE_HEIGHT - h, 4, h + 2), fill)
-	if ratio > 0.0:
-		draw_circle(Vector2(7, TUBE_HEIGHT + 9), 5.0, fill)
+	draw_circle(Vector2(7, TUBE_HEIGHT + 9), 5.0, fill)
 	# Marcações
 	for i in range(1, 5):
 		var y: float = round(2 + TUBE_HEIGHT * i / 5.0)

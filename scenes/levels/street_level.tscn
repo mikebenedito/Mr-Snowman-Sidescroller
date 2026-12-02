@@ -427,7 +427,7 @@ position = Vector2(2313, 351)
 facing = -1
 
 [node name="Car2" parent="." unique_id=1297480410 instance=ExtResource("11_3iqv1")]
-position = Vector2(892, 496)
+position = Vector2(891, 496)
 
 [node name="Mailbox3" parent="." unique_id=778064396 instance=ExtResource("12_tbxni")]
 position = Vector2(586, 511)
@@ -600,5 +600,5 @@ position = Vector2(2141, 1153)
 [node name="Griller4" parent="." unique_id=356243157 instance=ExtResource("21_qh5bv")]
 position = Vector2(2524, 1120)
 
-[node name="SodaCan" parent="." unique_id=759660888 instance=ExtResource("14_tbxni")]
-position = Vector2(368, 155)
+[node name="TrashCan5" parent="." unique_id=1608526734 instance=ExtResource("13_akssu")]
+position = Vector2(319, 527)

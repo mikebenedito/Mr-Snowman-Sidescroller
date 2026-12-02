@@ -8,9 +8,9 @@ signal health_changed(current: float, maximum: float)
 signal melted
 
 @export var max_health: float = 100.0
-@export var idle_drain: float = 1.667 ## % por segundo, sempre (100 / 60 = derrete em 60 s parado).
-@export var move_drain: float = 0.5   ## % por segundo a mais enquanto anda ou desliza.
-@export var jump_cost: float = 1.0    ## % gasto em cada pulo.
+@export var idle_drain: float = 2.222 ## % por segundo, sempre (100 / 45 = derrete em 45 s parado).
+@export var move_drain: float = 1   ## % por segundo a mais enquanto anda ou desliza.
+@export var jump_cost: float = 5.0    ## % gasto em cada pulo.
 @export var dash_cost: float = 10.0   ## % gasto em cada dash.
 @export var slide_cost: float = 10.0  ## % gasto em cada slide.
 
