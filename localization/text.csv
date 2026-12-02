@@ -43,6 +43,14 @@ TO_BE_CONTINUED,To be continued...,Continua...,Continuará...
 PRESS_ENTER_RESTART,Press ENTER to play again,Aperte ENTER para jogar de novo,Presiona ENTER para jugar de nuevo
 CHECKPOINT,CHECKPOINT!,CHECKPOINT!,¡CHECKPOINT!
 BARK,WOOF WOOF!,AU AU!,¡GUAU GUAU!
+GRILLER_1,"Just grilling, man...","Só no churrasco, mano...","Solo asando, amigo..."
+GRILLER_2,Don't mind me...,Não liga pra mim...,No me hagas caso...
+GRILLER_3,Just flipping some burgers!,Só virando uns hambúrgueres!,¡Solo volteando hamburguesas!
+GRILLER_4,"Now, where is my beer...","Ué, cadê a minha cerveja...","A ver, ¿dónde está mi cerveja?"
+GRILLER_5,"Medium rare, buddy?","Ao ponto, parceiro?","¿Término medio, compa?"
+GRILLER_6,Is that snowman... melting?,Aquele boneco tá... derretendo?,¿Ese muñeco se está... derritiendo?
+GRILLER_7,"Careful, hot stuff!","Cuidado, tá quente!","¡Cuidado, está caliente!"
+GRILLER_8,Who ate my pickles?!,Quem comeu meu picles?!,¿¡Quién se comió mis pepinillos!?
 PAUSE_TITLE,PAUSED,PAUSADO,PAUSA
 PAUSE_RESUME,Resume,Continuar,Continuar
 PAUSE_CHECKPOINT,Back to last checkpoint,Voltar ao último checkpoint,Volver al último checkpoint

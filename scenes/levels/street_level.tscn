@@ -588,7 +588,7 @@ facing = 1
 [node name="Griller" parent="." unique_id=1294167115 instance=ExtResource("21_qh5bv")]
 position = Vector2(696, 527)
 
-[node name="Griller2" parent="." unique_id=1366507244 instance=ExtResource("21_qh5bv")]
+[node name="GrillerKing" parent="." unique_id=1366507244 instance=ExtResource("21_qh5bv")]
 position = Vector2(2979, -80)
 run_along_grills = true
 
@@ -597,3 +597,9 @@ position = Vector2(1318, -33)
 
 [node name="Grill25" parent="." unique_id=494630030 instance=ExtResource("16_akssu")]
 position = Vector2(1335, -32)
+
+[node name="Griller2" parent="." unique_id=1684024271 instance=ExtResource("21_qh5bv")]
+position = Vector2(2141, 1153)
+
+[node name="Griller4" parent="." unique_id=356243157 instance=ExtResource("21_qh5bv")]
+position = Vector2(2524, 1120)

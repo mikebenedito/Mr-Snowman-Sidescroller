@@ -74,7 +74,7 @@ No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene*
 | Cachorro | `scenes/enemies/dog.tscn` | Enemies | `start_marker`, `stop_marker`, `hidden_until_start`, `follow_up_platforms` |
 | Cerca (onde o cachorro para) | `scenes/level_parts/fence.tscn` | Enemies | — |
 | Cenário (casa, poça, placa, cone, rampa de madeira, ônibus, ponto) | `scenes/level_parts/prop.tscn` | Props | `kind`, `flip_h` |
-| Churrasqueiro (vira o hambúrguer) | `scenes/level_parts/griller.tscn` | NPCs | `facing`; deixe os pés a **16 px** do meio da churrasqueira. `run_along_grills` = corre pela fileira de churrasqueiras em volta dele virando todos os hambúrgueres (`run_speed`) |
+| Churrasqueiro (vira o hambúrguer) | `scenes/level_parts/griller.tscn` | NPCs | `facing`; deixe os pés a **16 px** do meio da churrasqueira. `run_along_grills` = corre pela fileira de churrasqueiras em volta dele virando todos os hambúrgueres (`run_speed`). A fala aparece com o boneco a até `speech_distance` px |
 | Pessoa (carteiro, agentes, motorista) | `scenes/level_parts/npc.tscn` | NPCs | `kind`, `facing`, `holding_ice_cream` |
 
 **Origem dos objetos = no chão:** posicione a base do objeto em cima da linha do chão.

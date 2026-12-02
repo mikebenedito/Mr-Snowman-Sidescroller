@@ -24,23 +24,35 @@ enum Kind { MAILMAN, AGENT_JONES, AGENT_BROWN, DRIVER, GRILLER }
 ## Corre de um lado para o outro na fileira de churrasqueiras onde está, virando o hambúrguer de cada uma.
 @export var run_along_grills: bool = false
 @export var run_speed: float = 110.0
+## A fala (SpeechLabel) só aparece com o boneco a até esta distância (px, na horizontal).
+@export var speech_distance: float = 160.0
 
 const GRILL_MAX_GAP := 40.0 ## Churrasqueiras mais separadas que isto não são da mesma fileira.
 const SPATULA_REACH := 14.0
 const TOSS_TIME := 0.9 ## Quanto tempo o hambúrguer fica no ar.
 const TOSS_HEIGHT := 30.0
 const TURN_PAUSE := 0.4 ## Parada em cada ponta da fileira.
+const SPEECH_HEIGHT := 200.0 ## Distância vertical máxima para a fala (o boneco em outra linha do mapa não conta).
+const SPEECH_FADE_TIME := 0.2
+const SPEECH_COUNT := 8 ## Falas no CSV: GRILLER_1, GRILLER_2... (ao criar outra, aumentar aqui).
 
 var _time: float = 0.0
 var _grills: Array[Vector2] = [] ## Fileira, da esquerda para a direita.
 var _tosses: Array[float] = [] ## Tempo que falta para o hambúrguer de cada churrasqueira cair.
 var _pause: float = 0.0
 
+## Última fala sorteada (de todos os churrasqueiros), para não repetir em seguida.
+static var _last_speech: int = 0
+
+@onready var _speech: Label = get_node_or_null("SpeechLabel")
+
 
 func _ready() -> void:
 	# No editor ele fica parado (senão a posição mudaria na cena salva).
 	if run_along_grills and not Engine.is_editor_hint():
 		_find_grills()
+	if _speech and not Engine.is_editor_hint():
+		_speech.modulate.a = 0.0
 
 
 func _process(delta: float) -> void:
@@ -49,6 +61,28 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if not _grills.is_empty():
 		_run_along_grills(delta)
+	if _speech and not Engine.is_editor_hint():
+		var target: float = 1.0 if _player_is_near() else 0.0
+		if target > 0.0 and _speech.modulate.a == 0.0:
+			_pick_speech()
+		_speech.modulate.a = move_toward(_speech.modulate.a, target, delta / SPEECH_FADE_TIME)
+
+
+## Sorteia uma fala diferente da última (cada vez que o boneco chega perto).
+func _pick_speech() -> void:
+	var line: int = randi_range(1, SPEECH_COUNT)
+	if line == _last_speech:
+		line = line % SPEECH_COUNT + 1
+	_last_speech = line
+	_speech.text = "GRILLER_%d" % line
+
+
+func _player_is_near() -> bool:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null:
+		return false
+	var distance: Vector2 = (player.global_position - global_position).abs()
+	return distance.x <= speech_distance and distance.y <= SPEECH_HEIGHT
 
 
 func _draw() -> void:
