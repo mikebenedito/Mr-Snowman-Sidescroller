@@ -70,7 +70,7 @@ No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene*
 | Descida com curva (liga linhas) | `scenes/rails/speed_loop.tscn` | Rails | `shape` = DROP_TURN, `drop_height`, `min_speed` 20, `ride_min_speed` 420 |
 | Zona de queda (fundo de buraco) | `scenes/level_parts/kill_zone.tscn` | KillZones | tamanho no `CollisionShape2D` → `Shape` → `Size` |
 | Fala quando passa | `scenes/level_parts/dialogue_trigger.tscn` | Triggers | `dialogue_id`, `pause_game` |
-| Dica na tela | `scenes/level_parts/hint.tscn` | Hints | `text` = chave (ex.: `HINT_JUMP`) |
+| Dica na tela | `scenes/level_parts/hint.tscn` | Hints | `text` = chave (ex.: `HINT_JUMP`; a tecla de pular/dash aparece sozinha conforme o esquema de controles) |
 | Cachorro | `scenes/enemies/dog.tscn` | Enemies | `start_marker`, `stop_marker`, `hidden_until_start`, `follow_up_platforms` |
 | Cerca (onde o cachorro para) | `scenes/level_parts/fence.tscn` | Enemies | — |
 | Cenário (casa, poça, placa, cone, rampa de madeira, ônibus, ponto) | `scenes/level_parts/prop.tscn` | Props | `kind`, `flip_h` |

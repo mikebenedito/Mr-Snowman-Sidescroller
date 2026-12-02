@@ -20,6 +20,9 @@ enum State { WAITING, CHASING, STOPPED }
 ## Só conta como "passou" se o boneco estiver até essa distância na vertical
 ## (para não disparar quando ele passa numa linha de cima/de baixo do zigue-zague).
 @export var notice_height: float = 150.0
+## Se o boneco ficar mais longe que isso na vertical (foi para outra linha do zigue-zague),
+## o cachorro desiste e volta para onde começou. Evita cachorro "caindo do céu" em outra linha.
+@export var give_up_height: float = 400.0
 @export var run_speed: float = 200.0 ## Mais rápido que a velocidade base do boneco (150).
 @export var acceleration: float = 800.0
 @export var jump_velocity: float = -360.0
@@ -106,7 +109,10 @@ func _physics_process(delta: float) -> void:
 				if _start_timer >= start_delay:
 					state = State.CHASING
 		State.CHASING:
-			_chase(delta)
+			if absf(_player.global_position.y - global_position.y) > give_up_height:
+				reset()
+			else:
+				_chase(delta)
 		State.STOPPED:
 			velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
 			var dx: float = _player.global_position.x - global_position.x
@@ -128,6 +134,10 @@ func _physics_process(delta: float) -> void:
 
 func _should_start() -> bool:
 	if start_marker:
+		# Só vale com o boneco na mesma linha do marcador. Sem isso, ao renascer num checkpoint
+		# de outra linha que fica depois do marcador no x, o cachorro disparava e caía nessa linha.
+		if absf(_player.global_position.y - start_marker.global_position.y) > notice_height:
+			return false
 		# Funciona nas duas direções: "passou do marcador" no sentido da perseguição (início → cerca).
 		return (_player.global_position.x - start_marker.global_position.x) * _chase_direction() >= 0.0
 	if absf(_player.global_position.y - global_position.y) > notice_height:
@@ -294,7 +304,8 @@ func _on_bite_hit(_p: Player) -> void:
 
 ## Caiu num buraco (passou do death_y ou entrou numa KillZone).
 func fell_in_hole() -> void:
-	if state == State.CHASING:
+	# Só reaparece atrás do boneco se ele estiver na mesma linha (senão surgia do nada em outra).
+	if state == State.CHASING and absf(_player.global_position.y - global_position.y) <= give_up_height:
 		_appear_behind_player()
 	else:
 		reset()
