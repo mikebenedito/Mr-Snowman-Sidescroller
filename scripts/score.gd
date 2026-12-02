@@ -4,13 +4,13 @@ extends RefCounted
 ## Todos os números de ajuste ficam aqui.
 
 const ICE_CREAM_POINTS := 100 ## Por sorvete.
-const TIME_LIMIT := 300.0 ## Segundos: a partir daqui o tempo não dá mais pontos.
-const POINTS_PER_SECOND := 20 ## Por segundo abaixo do limite.
+const TIME_LIMIT := 480.0 ## Segundos: a partir daqui o tempo não dá mais pontos.
+const POINTS_PER_SECOND := 10 ## Por segundo abaixo do limite.
 const NO_DEATHS_POINTS := 2000 ## Sem morrer nenhuma vez.
-const DEATH_PENALTY := 400 ## Quanto cada morte tira dos pontos acima (mínimo 0).
+const DEATH_PENALTY := 50 ## Quanto cada morte tira dos pontos acima (mínimo 0).
 
 ## Nota e o mínimo de pontos dela, da melhor para a pior.
-const GRADES: Dictionary[String, int] = {"S": 8000, "A": 6500, "B": 5000, "C": 3500, "D": 0}
+const GRADES: Dictionary[String, int] = {"S": 8500, "A": 6500, "B": 5000, "C": 3500, "D": 0}
 
 
 static func ice_cream_points(count: int) -> int:
