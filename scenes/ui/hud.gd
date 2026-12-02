@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## HUD do jogo: termômetro (vida), indicador de dash (recarga), contador de sorvetes,
+## HUD do jogo: termômetro (vida), indicador de dash (recarga), barrinha do Sugar Rush, contador de sorvetes,
 ## tempo da fase e contador de mortes.
 ## Encontra o Player sozinho pelo grupo "player".
 ## Tempo e mortes vivem nesta cena, então só zeram quando a fase recomeça (a cena é recarregada:
@@ -8,6 +8,7 @@ extends CanvasLayer
 
 @onready var thermometer: Control = $Thermometer
 @onready var dash_indicator: Control = $DashIndicator
+@onready var sugar_rush_bar: Control = $SugarRushBar
 @onready var ice_cream_label: Label = $IceCreamLabel
 @onready var time_label: Label = $TimeLabel
 @onready var deaths_label: Label = $DeathsLabel
@@ -43,6 +44,7 @@ func _connect_player() -> void:
 func _process(delta: float) -> void:
 	if player:
 		dash_indicator.set("progress", player.dash_ready_ratio())
+		sugar_rush_bar.set("ratio", player.sugar_rush_ratio())
 	if timer_running:
 		elapsed_time += delta
 		_update_time_label()

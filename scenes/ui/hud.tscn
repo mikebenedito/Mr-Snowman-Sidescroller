@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scenes/ui/thermometer.gd" id="2_thermo"]
 [ext_resource type="Script" path="res://scenes/ui/dash_indicator.gd" id="3_dash"]
 [ext_resource type="Script" path="res://scenes/collectibles/ice_cream_visual.gd" id="4_icecream"]
+[ext_resource type="Script" path="res://scenes/ui/sugar_rush_bar.gd" id="5_rush"]
+[ext_resource type="Script" path="res://scenes/collectibles/soda_can_visual.gd" id="6_soda"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -38,6 +40,20 @@ offset_right = 84.0
 offset_bottom = 52.0
 theme_override_font_sizes/font_size = 10
 text = "0/0"
+
+[node name="SugarRushBar" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 30.0
+offset_top = 58.0
+offset_right = 90.0
+offset_bottom = 70.0
+script = ExtResource("5_rush")
+
+[node name="Icon" type="Node2D" parent="SugarRushBar"]
+position = Vector2(5, 6)
+script = ExtResource("6_soda")
 
 [node name="TimeLabel" type="Label" parent="."]
 offset_left = 352.0

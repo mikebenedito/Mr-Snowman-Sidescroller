@@ -48,7 +48,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - **Movimento:** o boneco tem uma **velocidade base**. Ganha **boost de velocidade temporário (dura X segundos)** ao:
   - descer morros/rampas;
   - passar por certos terrenos (ex.: água congelada);
-  - (a latinha de Soda não dá mais velocidade pronta: aumenta a aceleração — ver "Coletáveis");
+  - (a latinha de Soda dá **Sugar Rush** — ver "Coletáveis");
   - dar slide (S correndo).
   - O jogador precisa **se manter em movimento** para não perder a velocidade acumulada.
 - **Dash:** custa **10% de vida** e **recarrega sozinho em 2 s** (não depende mais de sorvete). Um **indicador no HUD** mostra se o dash está disponível e a recarga.
@@ -60,7 +60,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
   - **HUD: termômetro** mostra a vida. Visual a ajustar depois.
 - **Coletáveis:**
   - **Sorvete de chocolate** — o único que cura de verdade (reverte parte do derretimento). Conta no contador de sorvetes.
-  - **Latinha de Soda** (vermelha, marca inventada — **nunca usar marcas reais** como Coca-Cola) — **+50% de aceleração por 1 s + cura só 5%** (antes dava +150 de velocidade). **Não conta** no contador de sorvetes.
+  - **Latinha de Soda** (vermelha, marca inventada — **nunca usar marcas reais** como Coca-Cola) — **Sugar Rush por 3 s** (+300% de aceleração, corrida até 400, golpes tiram vida mas não empurram, rastro vermelho e barrinha no HUD) **+ cura só 5%**. **Não conta** no contador de sorvetes.
   - (O sorvete de morango foi removido.)
 - **Checkpoint:** **caminhão de sorvete**.
 - **Cachorros (fase 1):** **perseguem** o Mr Snowman e **mordem**, fazendo ele **derreter** (perder vida). **Não dá para vencer o cachorro, só fugir.**
@@ -129,7 +129,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/player/melt.gd` — `Melt` (nó filho do Player): vida/derretimento. `spend()`, `heal()`, `reset()`, `ratio()`, sinais `health_changed` e `melted`. Custos são `@export`.
 - `scenes/collectibles/pickup.gd` — `Pickup` (Area2D): base dos coletáveis (pegar, "pop", voltar ao morrer se pego depois do checkpoint). Cada tipo sobrescreve `_apply(player)`.
 - `scenes/collectibles/ice_cream.tscn` + `ice_cream.gd` — `IceCream` (extends `Pickup`): sorvete de chocolate, cura e conta no contador.
-- `scenes/collectibles/soda_can.tscn` + `soda_can.gd` — `SodaCan` (extends `Pickup`): latinha vermelha de Soda, `Player.apply_acceleration_boost(1.5, 1.0)` (+50% em `ground_acceleration`, `air_acceleration` e `run_speed_gain`) + 5% de cura, não conta. Visual em `soda_can_visual.gd`.
+- `scenes/collectibles/soda_can.tscn` + `soda_can.gd` — `SodaCan` (extends `Pickup`): latinha vermelha de Soda, `Player.start_sugar_rush(4.0, 3.0, 400)` + 5% de cura, não conta. Visual em `soda_can_visual.gd`.
 - `scenes/collectibles/ice_cream_visual.gd` — `IceCreamVisual`: desenho provisório do sorvete de chocolate (usado também no HUD).
 - `scenes/ui/hud.tscn` + `hud.gd` (`class_name Hud`) — HUD: termômetro (`thermometer.gd`), indicador de dash (`dash_indicator.gd`, floco de neve), contador de sorvetes, **tempo da fase e mortes** (canto superior direito; `elapsed_time`, `deaths`, `start_timer()`, `stop_timer()`, `Hud.format_time()`). Acha o Player pelo grupo `"player"`.
 - `scripts/hazard.gd` — `Hazard` (Area2D): machuca o boneco ao encostar (`damage`, `knockback`), repete quando a invulnerabilidade acaba. Usado na mordida e na churrasqueira.
@@ -174,7 +174,7 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 
 ### Derretimento e sorvetes (Fases 2–3) — valores iniciais
 - Parado: 1,667%/s (60 s). Andando/deslizando: +0,5%/s. Pulo: 1%. Dash: 10%. Slide: 10%.
-- Sorvete de chocolate: +20% de vida, conta no contador. Latinha de Soda: +5% de vida + aceleração +50% por 1 s, não conta.
+- Sorvete de chocolate: +20% de vida, conta no contador. Latinha de Soda: +5% de vida + Sugar Rush de 3 s, não conta.
 - Contador de sorvetes no HUD mostra `pegos/total` (ex.: `0/41`); o total = quantos `IceCream` existem na fase (grupo `"ice_cream"`). Fase 1 montada pelo usuário tem 41.
 - Boneco encolhe até 60% do tamanho (visual). Termômetro: azul (cheio) → amarelo → vermelho, pisca abaixo de 25%.
 - Morrer (derreter ou cair) → renasce em `spawn_position` com vida cheia **e dash carregado**. Voltam **só os sorvetes pegos depois do último checkpoint** (os de antes ficam garantidos), e o **contador de sorvetes volta ao valor que tinha no checkpoint** (`Player.set_checkpoint()` salva posição + contagem e emite `checkpoint_reached`). Assim o total nunca passa do número de sorvetes do mapa (fase 1: 13). Vale para todos os coletáveis (`Pickup`).
@@ -208,7 +208,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 (Decisões que ainda precisam ser tomadas com o usuário. Ao serem respondidas, mover para "Decisões tomadas".)
 
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
-- Quanto o sorvete cura e quanto dura/quanto vale a aceleração da Soda? (ajustar jogando)
+- Quanto o sorvete cura e os valores do Sugar Rush? (ajustar jogando)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
 
 ## Decisões tomadas
@@ -291,6 +291,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-12-02** — **Pontuação no fim da fase** (sugestão do Claude, usuário pediu para implementar e testar): sorvete 100 cada; tempo 10 por segundo abaixo de 8:00; mortes 2.000 − 50 por morte (mínimo 0) — valores afrouxados no mesmo dia (eram 20/s abaixo de 5:00 e −400), porque a partida do usuário (31 sorvetes, 5:33, 35 mortes) zerava tempo e mortes. Nota: S 8.500+ (era 8.000; o usuário tirou S com 12 mortes e pediu para subir), A 6.500+, B 5.000+, C 3.500+, D. Valores a ajustar jogando. **Recorde salvo: ainda não feito** (esperando o usuário decidir).
 - **2026-12-02** — **Churrasqueiro corredor** (pedido do usuário): `Npc.run_along_grills` acha sozinho a fileira de churrasqueiras em volta e corre de uma ponta à outra, jogando o hambúrguer de cada uma para o alto. Ligado no `GrillerKing` (caixa das 21 churrasqueiras). Só visual; no editor fica parado.
 - **2026-12-02** — Churrasqueiros dizem "Just grilling, man..." em texto simples em cima da cabeça, igual ao latido dos cachorros (`SpeechLabel` em `griller.tscn`, textos `GRILLER_1` a `GRILLER_8`, sorteados cada vez que o boneco chega perto, sem repetir o último; `SPEECH_COUNT` no `npc.gd`). **A fala aparece com o boneco a até 160 px (`speech_distance`) e some quando ele passa**; volta se ele voltar. Usuário testou e aprovou o corredor, que se chama **`GrillerKing`** (antes `Griller2`).
+- **2026-12-02** — **Soda = Sugar Rush** (ideia do usuário; a aceleração de +50% por 1 s não fazia diferença): 3 s com aceleração 4x, velocidade de corrida até **400** (normal 260; ao acabar, cai aos poucos no chão), **imune a knockback mas ainda toma dano** (`take_hit` não mexe na velocidade), rastro vermelho (`DashTrail.rush_colors`) e barrinha no HUD (`sugar_rush_bar.gd`). Churrasqueira continua sólida. As 3 latinhas do mapa voltaram aos valores padrão.
 - **2026-12-02** — **Menu inicial** simples, só com Jogar e Sair (pedido do usuário). Visual provisório (fundo liso + título).
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

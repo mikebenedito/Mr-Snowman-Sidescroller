@@ -61,7 +61,7 @@ No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene*
 | O quê | Cena | Gaveta | Ajustes no Inspetor |
 |---|---|---|---|
 | Sorvete de chocolate | `scenes/collectibles/ice_cream.tscn` | IceCreams | — |
-| Latinha de Soda | `scenes/collectibles/soda_can.tscn` | IceCreams | — |
+| Latinha de Soda | `scenes/collectibles/soda_can.tscn` | IceCreams | Sugar Rush: `rush_duration` (3 s), `acceleration_multiplier` (4), `rush_run_speed` (400) |
 | Caminhão (checkpoint) | `scenes/checkpoints/ice_cream_truck.tscn` | Checkpoints | `facing` (Direita/Esquerda) |
 | Lata de lixo / caixa de correio | `scenes/obstacles/trash_can.tscn` / `mailbox.tscn` | Obstacles | — (atropela acima de 300 de velocidade) |
 | Carro (plataforma) | `scenes/obstacles/car.tscn` | Obstacles | `car_color` |

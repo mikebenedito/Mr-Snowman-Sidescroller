@@ -440,7 +440,6 @@ position = Vector2(415, 481)
 
 [node name="SodaCan2" parent="." unique_id=2084012992 instance=ExtResource("14_tbxni")]
 position = Vector2(1022, 482)
-boost_duration = 2.0
 
 [node name="IceCream20" parent="." unique_id=917042448 instance=ExtResource("7_w7ed3")]
 position = Vector2(887, 453)
@@ -504,8 +503,6 @@ position = Vector2(188, 1001)
 
 [node name="SodaCan3" parent="." unique_id=454426040 instance=ExtResource("14_tbxni")]
 position = Vector2(325, 1030)
-acceleration_multiplier = 2.5
-boost_duration = 2.0
 
 [node name="IceCream33" parent="." unique_id=1773936114 instance=ExtResource("7_w7ed3")]
 position = Vector2(737, 977)
@@ -530,7 +527,6 @@ position = Vector2(2615, 1109)
 
 [node name="SodaCan4" parent="." unique_id=1571293273 instance=ExtResource("14_tbxni")]
 position = Vector2(1945, 1076)
-boost_duration = 2.0
 
 [node name="IceCream40" parent="." unique_id=1928742898 instance=ExtResource("7_w7ed3")]
 position = Vector2(2672, 901)
@@ -603,3 +599,6 @@ position = Vector2(2141, 1153)
 
 [node name="Griller4" parent="." unique_id=356243157 instance=ExtResource("21_qh5bv")]
 position = Vector2(2524, 1120)
+
+[node name="SodaCan" parent="." unique_id=759660888 instance=ExtResource("14_tbxni")]
+position = Vector2(368, 155)
