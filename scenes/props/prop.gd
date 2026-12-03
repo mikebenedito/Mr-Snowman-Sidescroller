@@ -1,10 +1,10 @@
 @tool
 class_name Prop
 extends Node2D
-## Elementos de cenário (só visuais, sem colisão). Desenho provisório até a Fase 6.
+## Elementos de cenário (só visuais, sem colisão): rua (fase 1) e aeroporto (fase 2). Desenho provisório até a Fase 6.
 ## Origem (0, 0) = no chão, no meio do objeto.
 
-enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP }
+enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP, AIRPORT_DOORS, INFO_DESK, GATE, SECURITY, JET_BRIDGE, PLANE }
 
 @export var kind: Kind = Kind.HOUSE:
 	set(value):
@@ -42,6 +42,18 @@ func _draw() -> void:
 			_draw_sign()
 		Kind.RAMP:
 			_draw_ramp()
+		Kind.AIRPORT_DOORS:
+			_draw_airport_doors()
+		Kind.INFO_DESK:
+			_draw_info_desk()
+		Kind.GATE:
+			_draw_gate()
+		Kind.SECURITY:
+			_draw_security()
+		Kind.JET_BRIDGE:
+			_draw_jet_bridge()
+		Kind.PLANE:
+			_draw_plane()
 
 
 func _draw_house() -> void:
@@ -133,3 +145,66 @@ func _draw_sign() -> void:
 	draw_rect(Rect2(-1, -34, 2, 34), Color("8c979a"))
 	draw_rect(Rect2(-49, -49, 98, 16), Color.WHITE)
 	draw_rect(Rect2(-48, -48, 96, 14), Color("1f7a4a"))
+
+# --- Aeroporto (fase 2) ---
+
+func _draw_airport_doors() -> void:
+	# Portas automáticas de vidro da entrada.
+	var frame := Color("5b6478")
+	draw_rect(Rect2(-26, -60, 52, 60), frame)
+	draw_rect(Rect2(-23, -56, 22, 56), Color(0.66, 0.84, 0.94, 0.8))
+	draw_rect(Rect2(1, -56, 22, 56), Color(0.66, 0.84, 0.94, 0.8))
+	draw_rect(Rect2(-26, -66, 52, 6), Color("2c3e50"))
+	draw_rect(Rect2(-6, -64, 12, 2), Color("4cff7a")) # sensor
+
+
+func _draw_info_desk() -> void:
+	draw_rect(Rect2(-26, -22, 52, 22), Color("d8dde3"))
+	draw_rect(Rect2(-28, -24, 56, 3), Color("8c979a"))
+	draw_rect(Rect2(-6, -52, 12, 12), Color("2c5aa0")) # placa "i"
+	draw_rect(Rect2(-1, -40, 2, 16), Color("8c979a"))
+	draw_rect(Rect2(-1, -49, 2, 1), Color.WHITE)
+	draw_rect(Rect2(-1, -47, 2, 5), Color.WHITE)
+
+
+func _draw_gate() -> void:
+	# Portão de embarque: batente da porta + painel (o texto fica num Label filho, traduzido).
+	draw_rect(Rect2(-18, -46, 36, 46), Color("5b6478"))
+	draw_rect(Rect2(-15, -43, 30, 43), Color("2c3e50"))
+	draw_rect(Rect2(-1, -70, 2, 24), Color("8c979a"))
+	draw_rect(Rect2(-62, -84, 124, 16), Color.WHITE)
+	draw_rect(Rect2(-61, -83, 122, 14), Color("1e2430"))
+
+
+func _draw_security() -> void:
+	# Segurança fechada: grade de ferro baixada até o chão (fim do corredor).
+	draw_rect(Rect2(-18, -96, 36, 96), Color("4a4f57"))
+	for y in range(-92, 0, 6):
+		draw_rect(Rect2(-16, y, 32, 2), Color("8c979a"))
+	draw_rect(Rect2(-20, -102, 40, 8), Color("c0392b"))
+
+
+func _draw_jet_bridge() -> void:
+	# Ponte de embarque (túnel até a porta do avião), o boneco passa na frente.
+	draw_rect(Rect2(0, -40, 96, 40), Color("8c979a"))
+	draw_rect(Rect2(0, -40, 96, 4), Color("5b6478"))
+	for x in range(8, 96, 16):
+		draw_rect(Rect2(x, -30, 8, 8), Color("a9d6ef"))
+
+
+func _draw_plane() -> void:
+	# Avião visto de lado, bico para a esquerda (porta logo atrás do bico).
+	var body := Color("eef1f5")
+	draw_rect(Rect2(-10, -52, 220, 40), body)
+	draw_circle(Vector2(-10, -32), 20.0, body)
+	draw_colored_polygon(PackedVector2Array([Vector2(170, -52), Vector2(215, -96), Vector2(232, -96), Vector2(210, -52)]), Color("c0392b"))
+	draw_colored_polygon(PackedVector2Array([Vector2(70, -26), Vector2(150, -26), Vector2(110, -4)]), Color("aab4c4"))
+	draw_rect(Rect2(-10, -28, 220, 3), Color("c0392b"))
+	for x in range(30, 190, 14):
+		draw_rect(Rect2(x, -44, 6, 6), Color("2c5aa0"))
+	draw_rect(Rect2(6, -48, 12, 22), Color("aab4c4")) # porta
+	draw_rect(Rect2(-24, -40, 8, 5), Color("2c3e50")) # janela da cabine
+	draw_rect(Rect2(20, -12, 3, 12), Color("444b55")) # trem de pouso
+	draw_circle(Vector2(21, -3), 3.0, Color("222222"))
+	draw_rect(Rect2(150, -12, 3, 12), Color("444b55"))
+	draw_circle(Vector2(151, -3), 3.0, Color("222222"))

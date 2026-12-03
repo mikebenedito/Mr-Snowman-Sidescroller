@@ -15,6 +15,11 @@ const SCARF := Color("d23c3c")
 	set(value):
 		flat_color = value
 		queue_redraw()
+## Cena do tiro (fase 2): buraquinho na barriga e a mãozinha de graveto segurando.
+@export var wounded: bool = false:
+	set(value):
+		wounded = value
+		queue_redraw()
 
 
 func _draw() -> void:
@@ -37,6 +42,10 @@ func _draw() -> void:
 	# Olhos
 	draw_rect(Rect2(1, -23, 1, 2), COAL)
 	draw_rect(Rect2(4, -23, 1, 2), COAL)
+	if wounded:
+		draw_circle(Vector2(2, -8), 1.5, Color("5a6b80"))
+		draw_line(Vector2(-6, -12), Vector2(-1, -9), Color("6b4a2b"), 1.0) # braço de graveto
+		draw_line(Vector2(-1, -9), Vector2(1, -8), Color("6b4a2b"), 1.0)
 
 
 func _c(color: Color) -> Color:

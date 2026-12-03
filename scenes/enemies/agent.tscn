@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/agent.gd" id="1_agent"]
+[ext_resource type="Script" path="res://scenes/enemies/agent_visual.gd" id="2_visual"]
+[ext_resource type="Script" path="res://scripts/hazard.gd" id="3_hazard"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(10, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_grab"]
+size = Vector2(18, 28)
+
+[node name="Agent" type="CharacterBody2D"]
+collision_layer = 4
+floor_max_angle = 0.872665
+floor_snap_length = 8.0
+script = ExtResource("1_agent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -13)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2_visual")
+kind = 1
+facing = 1
+
+[node name="Bite" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_hazard")
+damage = 10.0
+knockback = Vector2(260, 200)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bite"]
+position = Vector2(2, -14)
+shape = SubResource("RectangleShape2D_grab")
+
+[node name="WallCheck" type="RayCast2D" parent="."]
+position = Vector2(0, -6)
+target_position = Vector2(16, 0)
+
+[node name="LedgeCheck" type="RayCast2D" parent="."]
+position = Vector2(12, -4)
+target_position = Vector2(0, 24)
+
+[node name="BarkLabel" type="Label" parent="."]
+visible = false
+offset_left = -30.0
+offset_top = -44.0
+offset_right = 30.0
+offset_bottom = -32.0
+theme_override_font_sizes/font_size = 8
+text = "AGENT_SHOUT"
+horizontal_alignment = 1

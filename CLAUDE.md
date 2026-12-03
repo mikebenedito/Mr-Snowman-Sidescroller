@@ -11,7 +11,7 @@
 - **Converse em português (BR).** Código, nomes de arquivos e de variáveis ficam em inglês.
 - Explique o que foi feito de forma simples, e o que o usuário precisa fazer no editor do Godot (se houver algo).
 - Trabalhe uma fase por vez (ver "Plano em fases") e atualize o status das fases ao concluir etapas.
-- **Git: NUNCA fazer commit sem perguntar antes.** Sugira o commit (com a mensagem) ao final de cada etapa e espere o "ok".
+- **Git: NUNCA fazer commit sem perguntar antes.** Sugira o commit (com a mensagem) ao final de cada etapa e espere o "ok". **Quando o usuário pedir um commit, já fazer o push para o GitHub junto** (sem perguntar de novo).
 - **Controles: nunca ler teclas diretamente no código** (`KEY_W` etc.). Sempre usar ações do Input Map (`Input.is_action_pressed("move_right")`), para que suporte a controle possa ser adicionado depois só no mapeamento.
 
 ## O jogo
@@ -31,7 +31,10 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
    - **Obstáculos:** latas de lixo, carros, caixas de correio, churrasqueiras (estilo norte-americano) + **buracos** (cair = morrer).
    - **Abertura:** começa ao lado da **poça da Ms Snowman**.
    - **Foco atual:** só esta fase. Agentes da CIA aparecem só como **personagens do roteiro** (caminhão de sorvete e final), não como inimigos.
-2. *(a definir — candidatos pela lore: Egito, Área 51, nuvens, Polo Norte)*
+2. **Aeroporto:** chega de ônibus, pergunta o caminho do Polo Norte, os agentes aparecem e começa a perseguição (multidões, cadeiras, gente dormindo, malas, carrinhos); quiosques de sorvete = checkpoints; é encurralado e baleado (não se machuca, é de neve); embarca no avião errado, para o **Egito**.
+   - **Roteiro:** [`docs/roteiro_fase2.md`](docs/roteiro_fase2.md). **Esboço do mapa:** `docs/mapa_fase2_esboco.png` (gerado por `tools/draw_level2_sketch.gd`).
+   - **Primeira versão montada pelo Claude** a pedido do usuário (2026-12-02), seguindo o esboço: 3 andares em zigue-zague ligados por escadas rolantes (ladeiras de tile) e pelo alçapão + escorregador de bagagens. O usuário pode mexer/remontar à vontade.
+3. *(a definir — candidatos pela lore: Egito, Área 51, nuvens, Polo Norte)*
 
 ### Design atual (resumo)
 
@@ -115,6 +118,8 @@ O jogo terá **poucas fases**. As fases depois da 1 serão definidas conforme o 
 - `scenes/ui/main_menu.tscn` + `.gd` — **menu inicial (cena que abre com o jogo, `run/main_scene`)**: título, Jogar (abre `main.tscn`), **seletor de idioma** (Enter/clique = próximo; A/D ou setas = anterior/próximo) e Sair. W/S ou setas + Enter, ou mouse. Textos `GAME_TITLE`, `MENU_*`.
 - `scenes/main.tscn` — o jogo; carrega a fase 1 (`street_level.tscn`). Aberta pelo botão Jogar.
 - `scenes/levels/street_level.tscn` + `.gd` — **Fase 1: A Rua (tutorial)**. Falas/cenas **ligadas** (ver decisão de 2026-12-01). `end_agents_walk`: quanto os agentes do final andam (negativo = vêm da direita). `camera_follow_everywhere` (Inspetor do nó StreetLevel, padrão ligado enquanto o usuário monta o mapa): câmera sem limites; desligar quando a fase estiver pronta. **O usuário monta o mapa sozinho** com tiles (decisão de 2026-11-30): cena nova com só o básico (céu, casa + poça, nó `Terrain` com um chão inicial, gavetas vazias `Rails/KillZones/Checkpoints/Obstacles/Enemies/NPCs/IceCreams/Triggers/Hints`, Player, HUD, EndScreen). O script se adapta ao mapa: limites da câmera e `death_y` saem de `Terrain.get_used_rect()`; abertura só se existir `Props/MsSnowmanPuddle`; final só se existir `BusStopTrigger` (+ `Props/Bus`, `EndAgents` opcionais). A versão antiga (polígonos, linha 1 do esboço) ficou só no Git (commit f8bbeee e anteriores; a linha 1 montada pelo Claude nunca foi commitada).
+- `scenes/levels/level_2.tscn` + `.gd` — **Fase 2: Aeroporto**. Abrir e apertar F6 (ainda não ligada ao fim da fase 1 nem ao menu). Script próprio (não usa o `street_level.gd`); as cenas estão explicadas no topo do `level_2.gd`: abertura (ônibus vai embora), `Triggers/Info` (atendente → agentes `Enemies/AgentsHall` aparecem e perseguem), `Triggers/Corner` (beco: `Enemies/AgentsGates` encurralam, tiro de piada, `Player.visual.wounded`; depois os blocos `chute_hatch` do Terrain somem = alçapão do escorregador, continua aberto ao morrer), `Triggers/Boarding` (portão 8, avião vai embora, `Enemies/AgentsBaggage` chegam atrasados, falas, tela de fim). Marcadores dos agentes em `Markers/`. 20 sorvetes, 3 latinhas, 3 quiosques. Terreno: andar 1 linha 12 (y=192), patamar linha 22, andar 2 linha 32 (y=512), andar 3 linha 52 (y=832); gerado uma vez por script do Claude (não há gerador no projeto).
+- **Peças do aeroporto (fase 2):** `scenes/enemies/agent.tscn` + `agent.gd` (`Agent` extends `Dog`: mesmo comportamento, `who` Jones/Brown, `stand_still()` para cenas; desenho = `agent_visual.gd`, extends `Npc`), `scenes/obstacles/crowd.tscn` (`Crowd`: Area2D, chama `Player.limit_speed(max_speed)` a cada quadro; dash passa), `scenes/level_parts/walkway.tscn` (`Walkway`: leva o boneco com `move_and_collide` enquanto ele está no chão em cima), `scenes/checkpoints/ice_cream_kiosk.tscn` (`IceCreamTruck` com `style` = KIOSK), `Obstacle.Kind` novos SUITCASE (atropela), SUITCASE_PILE, SLEEPER, LUGGAGE_CART e CHAIRS (plataformas) com cenas em `scenes/obstacles/`, `Prop.Kind` novos AIRPORT_DOORS, INFO_DESK, GATE, SECURITY, JET_BRIDGE, PLANE, `Npc.Kind.ATTENDANT` (+ retrato).
 - `scenes/levels/test_level.tscn` — fase de teste/debug das mecânicas (abrir e apertar F6).
 - **Autoloads:** `Settings` (`scripts/settings.gd`: idioma — `LANGUAGES`, padrão `"en"`, `set_language()` só aplica, `cycle_language()` troca e salva em `user://settings.cfg`; opções de teste) e `Dialogue` (`scenes/ui/dialogue_box.tscn`).
 - `scripts/dialogue_data.gd` — `DialogueData.LINES`: todas as conversas (`id` → lista de `[personagem, chave_texto]`). Uso: `await Dialogue.play("id", pausar)`.
@@ -210,6 +215,7 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - Travar a câmera estilo Metal Slug? (decidir junto com o design das fases)
 - Quanto o sorvete cura e os valores do Sugar Rush? (ajustar jogando)
 - Inimigos das próximas fases (CIA etc.) e seus ataques.
+- Fase 2: o usuário jogar a primeira versão e dizer o que mudar; revisar as falas (rascunho do Claude); ligar o fim da fase 1 a ela (Enter na tela de fim / botão Jogar)?
 
 ## Decisões tomadas
 
@@ -294,6 +300,10 @@ Status: ⬜ não iniciada · 🟨 em andamento · ✅ concluída
 - **2026-12-02** — **Soda = Sugar Rush** (ideia do usuário; a aceleração de +50% por 1 s não fazia diferença): 3 s com aceleração 4x, velocidade de corrida até **400** (normal 260; ao acabar, cai aos poucos no chão), **imune a knockback mas ainda toma dano** (`take_hit` não mexe na velocidade), rastro vermelho (`DashTrail.rush_colors`) e barrinha no HUD (`sugar_rush_bar.gd`). Churrasqueira continua sólida. As 3 latinhas do mapa voltaram aos valores padrão.
 - **2026-12-02** — **Termômetro agora sobe conforme esquenta** (pedido do usuário; antes descia junto com a vida). Foi testado ao lado do boneco e o usuário **não gostou** (tira a atenção): continua no canto superior esquerdo. **Derrete parado em 45 s** (antes 60).
 - **2026-12-02** — **Derretimento mais perigoso** (mudança feita pelo usuário: o jogo é sobre derreter e não dava perigo): andar 0,5 → **1%/s**, pulo 1 → **5%**. Dash e slide continuam 10%, sorvete 20%. Usuário também tirou a `SodaCan` (368,155) e pôs a `TrashCan5` (319,527) na fase 1.
+- **2026-12-02** — Usuário achou a **fase 1 pronta** ("tá top"; jogou: nota S, 8.775 pontos, 1:57, 7 mortes) e pediu para **começar a fase 2**: cena `level_2.tscn` com terreno simples e o básico para jogar (criada pelo Claude).
+- **2026-12-02** — **Roteiro da fase 2 (aeroporto)** passado pelo usuário → `docs/roteiro_fase2.md`. Claude fez o **esboço do mapa** (zigue-zague descendo 3 andares por escadas rolantes, 3 quiosques, beco da cena do tiro, portões 7 e 8) e rascunhos das falas — tudo a aprovar.
+- **2026-12-02** — Respostas do usuário sobre a fase 2: os agentes são **os mesmos Jones e Brown** da fase 1 (ficam como CIA, igual à lore); ele entra no portão errado porque está **rápido demais e não sabe ler**; o **tiro é só piada** (não tira vida); os agentes **perseguem em trechos, igual ao cachorro**. Usuário pediu para o Claude **tentar montar a fase** com isso: feita (ver `level_2` em "Arquivos principais"). Testada por simulação: robô chega ao avião em ~50 s de relógio sem morrer (com derretimento: termina com 91% de vida); multidão segura em ~105 px/s; esteira a favor ~2x mais rápido, contra bem devagar; agente alcança e machuca o boneco parado; alçapão abre e continua aberto ao morrer. Sorvetes reduzidos de 27 para 20 (o derretimento não pesava).
+- **2026-12-02** — **Pedido de commit = commit + push** para o GitHub (pedido do usuário). Continua não commitando sem ele pedir/autorizar.
 - **2026-12-02** — **Menu inicial** simples, só com Jogar e Sair (pedido do usuário). Visual provisório (fundo liso + título).
 - **2026-11-28** — Câmera segue o boneco, movimento livre nas duas direções (provisório).
 - **2026-11-28** — Git: o repositório é `Mr-Snowman-Sidescroller/` (clonado do GitHub pelo usuário, branch `main`). Commits e pushes só com autorização do usuário.

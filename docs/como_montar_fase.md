@@ -75,7 +75,16 @@ No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene*
 | Cerca (onde o cachorro para) | `scenes/level_parts/fence.tscn` | Enemies | — |
 | Cenário (casa, poça, placa, cone, rampa de madeira, ônibus, ponto) | `scenes/level_parts/prop.tscn` | Props | `kind`, `flip_h` |
 | Churrasqueiro (vira o hambúrguer) | `scenes/level_parts/griller.tscn` | NPCs | `facing`; deixe os pés a **16 px** do meio da churrasqueira. `run_along_grills` = corre pela fileira de churrasqueiras em volta dele virando todos os hambúrgueres (`run_speed`). A fala aparece com o boneco a até `speech_distance` px |
-| Pessoa (carteiro, agentes, motorista) | `scenes/level_parts/npc.tscn` | NPCs | `kind`, `facing`, `holding_ice_cream` |
+| Pessoa (carteiro, agentes, motorista, atendente) | `scenes/level_parts/npc.tscn` | NPCs | `kind`, `facing`, `holding_ice_cream` |
+| **Aeroporto (fase 2):** | | | |
+| Quiosque de sorvete (checkpoint) | `scenes/checkpoints/ice_cream_kiosk.tscn` | Checkpoints | igual ao caminhão |
+| Agente que persegue | `scenes/enemies/agent.tscn` | Enemies | `who` (Jones/Brown) + tudo do cachorro (`start_marker`, `stop_marker`, `hidden_until_start`). Grita "PARADO!" quando para |
+| Multidão (freia o boneco) | `scenes/obstacles/crowd.tscn` | Obstacles | `width`, `max_speed` (90), `seed_value` (troca as cores). Dá para pular por cima ou passar de dash |
+| Esteira rolante | `scenes/level_parts/walkway.tscn` | Obstacles | `width`, `speed` (+ = leva para a direita, − = para a esquerda). A origem é a ponta esquerda |
+| Mala (atropela) / pilha de malas | `scenes/obstacles/suitcase.tscn` / `suitcase_pile.tscn` | Obstacles | `car_color` = cor da mala |
+| Gente dormindo no chão (pular) | `scenes/obstacles/sleeper.tscn` | Obstacles | `car_color` = cor da roupa |
+| Carrinho de bagagem / fileira de cadeiras (plataformas) | `scenes/obstacles/luggage_cart.tscn` / `chairs.tscn` | Obstacles | — |
+| Cenário do aeroporto | `scenes/level_parts/prop.tscn` | Props | `kind` = AIRPORT_DOORS, INFO_DESK, GATE (placa com Label filho), SECURITY, JET_BRIDGE, PLANE |
 
 **Origem dos objetos = no chão:** posicione a base do objeto em cima da linha do chão.
 
@@ -99,9 +108,10 @@ Embaixo de todo buraco, coloque uma **zona de queda** (`kill_zone.tscn`) cobrind
 ### Falas disponíveis (`dialogue_id`)
 `melting` (derretendo), `dog1` (primeiro cachorro), `mailman` (carteiro), `cia_truck` (agentes no caminhão, use `pause_game` desligado).
 Automáticas (não precisa gatilho): `intro` (começo, se existir a poça), `first_ice_cream` (primeiro sorvete), `bus` e `cia_call` (final).
+Fase 2: `airport_info` (atendente, gatilho `Triggers/Info`); automáticas: `airport_agents`, `corner_threat`, `corner_shot`, `board`, `airport_end` (ver o topo do `level_2.gd`).
 
 ### Dicas disponíveis (`text`)
-`HINT_MOVE`, `HINT_JUMP`, `HINT_SLOPE`, `HINT_SLIDE`, `HINT_DASH`, `HINT_SODA`, `HINT_RAMP`, `HINT_KEEP_MOVING`, `HINT_LOOP`.
+`HINT_MOVE`, `HINT_JUMP`, `HINT_SLOPE`, `HINT_SLIDE`, `HINT_DASH`, `HINT_SODA`, `HINT_RAMP`, `HINT_KEEP_MOVING`, `HINT_LOOP`, `HINT_CROWD`, `HINT_WALKWAY`, `HINT_CHUTE`.
 
 ### Final da fase (ônibus)
 - Em **Props**: um `prop.tscn` com `kind` = BUS chamado **Bus**, e outro com `kind` = BUS_STOP.

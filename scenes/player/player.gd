@@ -300,6 +300,17 @@ func top_run_speed() -> float:
 	return maxf(max_run_speed, _rush_max_run_speed) if is_sugar_rushing() else max_run_speed
 
 
+## Multidão (fase 2): não deixa passar de `max_speed` e a velocidade de corrida volta ao começo.
+## Chamado a cada quadro enquanto o boneco está no meio do povo. O dash passa (ele mesmo define a velocidade).
+func limit_speed(max_speed: float) -> void:
+	if is_dashing:
+		return
+	if absf(velocity.x) > max_speed:
+		velocity.x = signf(velocity.x) * max_speed
+	_run_speed = base_speed
+	boost_timer = 0.0
+
+
 ## Leva um golpe: perde vida, é empurrado para longe de `from_x` e fica
 ## invulnerável por um tempo. No Sugar Rush perde vida, mas não é empurrado nem perde a velocidade.
 ## Retorna false se estava invulnerável.

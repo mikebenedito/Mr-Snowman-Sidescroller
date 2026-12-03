@@ -1,7 +1,7 @@
 @tool
 class_name IceCreamTruck
 extends Area2D
-## Checkpoint: caminhão de sorvete. Ao passar por ele pela primeira vez:
+## Checkpoint: caminhão de sorvete (fase 1) ou quiosque de sorvete do aeroporto (fase 2, `style` = KIOSK). Ao passar por ele pela primeira vez:
 ## salva o checkpoint, enche a vida e dá a carga de dash.
 ## Desenho provisório até a Fase 6. Origem (0, 0) = no chão, no meio.
 
@@ -14,6 +14,13 @@ extends Area2D
 @export_enum("Direita:1", "Esquerda:-1") var facing: int = 1:
 	set(value):
 		facing = value
+		queue_redraw()
+
+## Desenho: caminhão (rua) ou quiosque (aeroporto). Funciona igual.
+enum Style { TRUCK, KIOSK }
+@export var style: Style = Style.TRUCK:
+	set(value):
+		style = value
 		queue_redraw()
 
 var _time: float = 0.0
@@ -55,6 +62,9 @@ func _show_text(text: String) -> void:
 
 
 func _draw() -> void:
+	if style == Style.KIOSK:
+		_draw_kiosk()
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1.0))
 	var white := Color("f4f4f4")
 	var pink := Color("ff8fb1")
@@ -82,3 +92,24 @@ func _draw() -> void:
 	if active:
 		light = Color("4cff7a") if sin(_time * 6.0) > -0.3 else Color("2a9a48")
 	draw_rect(Rect2(10, -44, 6, 4), light)
+
+
+## Quiosque de sorvete do aeroporto: balcão, toldo listrado, casquinha gigante e a luz do checkpoint.
+func _draw_kiosk() -> void:
+	var white := Color("f4f4f4")
+	var pink := Color("ff8fb1")
+	draw_rect(Rect2(-22, -24, 44, 24), white) # balcão
+	draw_rect(Rect2(-22, -24, 44, 3), pink)
+	draw_rect(Rect2(-18, -18, 36, 10), Color("a9d6ef")) # vitrine
+	for i in 4:
+		draw_circle(Vector2(-12 + i * 8, -12), 2.5, [pink, Color("8b5a2b"), Color("fff3c4"), Color("7dff9a")][i])
+	draw_rect(Rect2(-20, -46, 2, 22), Color("9aa3a8")) # colunas
+	draw_rect(Rect2(18, -46, 2, 22), Color("9aa3a8"))
+	for i in 12:
+		draw_rect(Rect2(-24 + i * 4, -50, 4, 5), pink if i % 2 == 0 else white) # toldo
+	draw_colored_polygon(PackedVector2Array([Vector2(-5, -60), Vector2(5, -60), Vector2(0, -50)]), Color("d9a35b"))
+	draw_circle(Vector2(0, -63), 6.0, pink)
+	var light := Color("6b7480")
+	if active:
+		light = Color("4cff7a") if sin(_time * 6.0) > -0.3 else Color("2a9a48")
+	draw_rect(Rect2(12, -56, 6, 4), light)

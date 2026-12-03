@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/obstacles/obstacle.gd" id="1_obstacle"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shape"]
+size = Vector2(16, 15)
+
+[node name="Suitcase" type="StaticBody2D"]
+script = ExtResource("1_obstacle")
+kind = 4
+car_color = Color(0.17, 0.35, 0.63, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -7.5)
+shape = SubResource("RectangleShape2D_shape")

@@ -28,6 +28,8 @@ func _draw() -> void:
 			_draw_agent(SKIN_DARK)
 		"DRIVER":
 			_draw_person(SKIN_DARK, Color("222222"), Color("2c7a4a"), Color("2c7a4a"))
+		"ATTENDANT":
+			_draw_person(Color("e0ac69"), Color("2b1a10"), Color("8e44ad"), Color("2b1a10"))
 	draw_rect(Rect2(0, 0, 48, 48), Color.WHITE, false, 1.0)
 
 

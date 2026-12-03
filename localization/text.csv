@@ -65,3 +65,31 @@ MENU_QUIT,Quit,Sair,Salir
 MENU_LANGUAGE,Language: %s,Idioma: %s,Idioma: %s
 SCORE_ICE_CREAMS,Ice creams: %d/%d,Sorvetes: %d/%d,Helados: %d/%d
 SCORE_TOTAL,TOTAL,TOTAL,TOTAL
+SPEAKER_ATTENDANT,Info Desk,Atendente,Recepcionista
+AIRPORT_1,"Excuse me! How do I get to the North Pole?","Com licença! Como eu chego no Polo Norte?","¡Disculpe! ¿Cómo llego al Polo Norte?"
+AIRPORT_2,"The North Pole? Uh... Gate 7, I think. All the way down.","Polo Norte? Hã... Portão 7, eu acho. Lá no fim.","¿El Polo Norte? Eh... Puerta 7, creo. Hasta el fondo."
+AGENTS_1,"Hey, you! The snowman!","Ei, você! O boneco de neve!","¡Oye, tú! ¡El muñeco de nieve!"
+AGENTS_2,"You're coming with us.","Você vem com a gente.","Vienes con nosotros."
+AGENTS_3,"To the North Pole?","Pro Polo Norte?","¿Al Polo Norte?"
+AGENTS_4,"No, pal. To Area 51.","Não, cara. Pra Área 51.","No, amigo. Al Área 51."
+AGENTS_5,"No way. I'm in a hurry... and melting.","Nem pensar. Tô com pressa... e derretendo.","Ni loco. Tengo prisa... y me estoy derritiendo."
+AGENTS_6,"Then we'll do this the hard way.","Então vai ser do jeito difícil.","Entonces será por las malas."
+CORNER_1,"Freeze! Hands up!","Parado! Mãos pra cima!","¡Alto! ¡Manos arriba!"
+CORNER_2,"...I have sticks.","...Eu tenho gravetos.","...Tengo palitos."
+CORNER_3,"Sticks up, then!","Gravetos pra cima, então!","¡Pues palitos arriba!"
+CORNER_4,"...I'm made of snow.","...Eu sou de neve.","...Soy de nieve."
+CORNER_5,"He's made of snow.","Ele é de neve.","Es de nieve."
+CORNER_6,"He's made of snow.","Ele é de neve.","Es de nieve."
+BOARD_1,"A plane! North Pole, here I come!","Um avião! Polo Norte, me aguarde!","¡Un avión! ¡Polo Norte, allá voy!"
+AIRPORT_END_1,"Base, we need backup.","Central, precisamos de reforço.","Central, necesitamos refuerzos."
+AIRPORT_END_2,"The snowman boarded. Gate 8... flight to Cairo.","O boneco embarcou. Portão 8... voo para o Cairo.","El muñeco abordó. Puerta 8... vuelo a El Cairo."
+AIRPORT_END_3,"Egypt? Wasn't he going to the North Pole?","Egito? Ele não ia pro Polo Norte?","¿Egipto? ¿No iba al Polo Norte?"
+AIRPORT_END_4,"...I don't think he can read.","...Acho que ele não sabe ler.","...Creo que no sabe leer."
+AGENT_SHOUT,FREEZE!,PARADO!,¡ALTO!
+GATE_7,GATE 7 · NORTH POLE,PORTÃO 7 · POLO NORTE,PUERTA 7 · POLO NORTE
+GATE_8,GATE 8 · CAIRO,PORTÃO 8 · CAIRO,PUERTA 8 · EL CAIRO
+SECURITY_CLOSED,CLOSED,FECHADO,CERRADO
+HINT_CROWD,Crowds slow you down: jump over or DASH through!,A multidão te deixa lento: pule por cima ou passe de DASH!,La multitud te frena: ¡salta por encima o pasa con DASH!
+HINT_WALKWAY,Moving walkway = free speed!,Esteira rolante = velocidade de graça!,Pasillo rodante = ¡velocidad gratis!
+HINT_CHUTE,Jump into the baggage chute!,Pule no escorregador de bagagens!,¡Salta al tobogán de equipaje!
+SHOT_BANG,BANG!,BANG!,¡BANG!

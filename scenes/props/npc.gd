@@ -1,10 +1,10 @@
 @tool
 class_name Npc
 extends Node2D
-## Personagem parado do cenário (carteiro, agentes da CIA, motorista, churrasqueiro).
+## Personagem parado do cenário (carteiro, agentes da CIA, motorista, churrasqueiro, atendente do aeroporto).
 ## Desenho provisório até a Fase 6. Origem = nos pés.
 
-enum Kind { MAILMAN, AGENT_JONES, AGENT_BROWN, DRIVER, GRILLER }
+enum Kind { MAILMAN, AGENT_JONES, AGENT_BROWN, DRIVER, GRILLER, ATTENDANT }
 
 @export var kind: Kind = Kind.MAILMAN:
 	set(value):
@@ -109,6 +109,11 @@ func _draw() -> void:
 		Kind.GRILLER:
 			shirt = Color("c0392b")
 			pants = Color("4a6a8a")
+		Kind.ATTENDANT:
+			skin = Color("e0ac69")
+			hair = Color("2b1a10")
+			shirt = Color("8e44ad")
+			pants = Color("2b2b2b")
 	if agent:
 		shirt = Color("15171c")
 		pants = Color("15171c")
