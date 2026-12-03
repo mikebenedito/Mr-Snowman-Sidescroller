@@ -319,9 +319,9 @@ func is_on_escalator() -> bool:
 
 
 ## Multidão (fase 2): não deixa passar de `max_speed` e a velocidade de corrida volta ao começo.
-## Chamado a cada quadro enquanto o boneco está no meio do povo. O dash passa (ele mesmo define a velocidade).
+## Chamado a cada quadro enquanto o boneco está no meio do povo. O dash e o Sugar Rush (latinha de Soda) passam.
 func limit_speed(max_speed: float) -> void:
-	if is_dashing:
+	if is_dashing or is_sugar_rushing():
 		return
 	if absf(velocity.x) > max_speed:
 		velocity.x = signf(velocity.x) * max_speed
