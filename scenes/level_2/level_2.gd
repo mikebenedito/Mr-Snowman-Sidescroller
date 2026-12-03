@@ -10,7 +10,8 @@ extends Node2D
 ##   (o meio dela + `give_up_offset`) e ficam lá de vez pegando fôlego. Só voltam a perseguir se o
 ##   boneco morrer antes do próximo checkpoint.
 ## - `window_area` (padrão: o quiosque Kiosk2): o boneco anda até a janela (`window_x`), olha os aviões
-##   e comenta (uma vez só).
+##   e comenta (uma vez só). Depois disso a `window_opens_escalator` (Escalator2) vira só desenho:
+##   o boneco atravessa ela para o outro lado (antes ela é sólida, é por onde ele desce).
 ## - Triggers/Corner: os agentes da área de espera (Enemies/AgentsGates) encurralam o boneco no beco
 ##   e atiram (é só piada). Depois o alçapão (`chute_hatch`, blocos do Terrain) abre para o escorregador.
 ## - Triggers/Boarding: entra no avião do portão 8 (Cairo); os agentes (Enemies/AgentsBaggage) chegam atrasados.
@@ -33,6 +34,8 @@ const FALL_MARGIN := 300.0
 @export var window_x: float = 3612.0 ## Posição x onde o boneco para, de frente para a janela.
 @export var window_facing: int = 1 ## Para que lado fica a janela (1 = direita, -1 = esquerda).
 @export var window_walk_speed: float = 110.0
+## Escada rolante que dá para atravessar depois da cena da janela.
+@export_node_path("Escalator") var window_opens_escalator: NodePath = ^"Obstacles/Escalator2"
 @export_group("")
 
 var _corner_done: bool = false
@@ -149,11 +152,19 @@ func _on_player_died() -> void:
 			agent.come_back()
 
 
-## Chegou no quiosque: anda até a janela, olha os aviões e comenta.
+## Chegou no quiosque: anda até a janela, olha os aviões e comenta. Depois a escada rolante abre passagem.
 func _on_window_entered(body: Node2D) -> void:
-	if _window_done or not body is Player or not GameSettings.cutscenes_enabled:
+	if _window_done or not body is Player:
 		return
 	_window_done = true
+	if GameSettings.cutscenes_enabled:
+		await _play_window_scene()
+	var escalator := get_node_or_null(window_opens_escalator) as Escalator
+	if escalator:
+		escalator.set_solid(false)
+
+
+func _play_window_scene() -> void:
 	player.set_cutscene_mode(true)
 	player.velocity = Vector2.ZERO
 	var dx: float = window_x - player.global_position.x

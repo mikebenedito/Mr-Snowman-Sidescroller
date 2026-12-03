@@ -86,6 +86,17 @@ func carry(body: CharacterBody2D, delta: float) -> void:
 	body.apply_floor_snap()
 
 
+## `false`: a escada vira só desenho (dá para atravessar) e não leva mais ninguém. Usado em eventos.
+func set_solid(on: bool) -> void:
+	collision_layer = 1 if on else 0
+	if _detector == null:
+		return
+	if not on:
+		for body in _detector.get_overlapping_bodies():
+			_on_body_exited(body)
+	_detector.set_deferred("monitoring", on)
+
+
 func _length() -> float:
 	return steps * STEP
 
