@@ -87,6 +87,8 @@ AIRPORT_END_3,"Egypt? Wasn't he going to the North Pole?","Egito? Ele não ia pr
 AIRPORT_END_4,"...I don't think he can read.","...Acho que ele não sabe ler.","...Creo que no sabe leer."
 AGENT_SHOUT,FREEZE!,PARADO!,¡ALTO!
 AGENT_TIRED,*pant* *pant*,*arf* *arf*,*jadeo*
+WINDOW_1,"Whoa... look at all those giant metal birds!","Uau... olha só esses passarões de metal!","¡Guau... mira todos esos pajarotes de metal!"
+WINDOW_2,"One of them must fly to the North Pole. I just have to find the right one.","Um deles deve voar pro Polo Norte. Só preciso achar o certo.","Uno de ellos debe volar al Polo Norte. Solo tengo que encontrar el correcto."
 GATE_7,GATE 7 · NORTH POLE,PORTÃO 7 · POLO NORTE,PUERTA 7 · POLO NORTE
 GATE_8,GATE 8 · CAIRO,PORTÃO 8 · CAIRO,PUERTA 8 · EL CAIRO
 SECURITY_CLOSED,CLOSED,FECHADO,CERRADO

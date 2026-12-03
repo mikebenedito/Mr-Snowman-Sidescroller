@@ -6,6 +6,11 @@ extends Node2D
 ## - Abertura: o ônibus (Props/Bus) vai embora.
 ## - Triggers/Info (DialogueTrigger): conversa com a atendente; no fim os agentes do saguão
 ##   (Enemies/AgentsHall) aparecem, falam e começam a perseguir.
+## - `give_up_area` (padrão: a multidão CrowdCheckIn5): os agentes do saguão correm até essa área
+##   (o meio dela + `give_up_offset`) e ficam lá de vez pegando fôlego. Só voltam a perseguir se o
+##   boneco morrer antes do próximo checkpoint.
+## - `window_area` (padrão: o quiosque Kiosk2): o boneco anda até a janela (`window_x`), olha os aviões
+##   e comenta (uma vez só).
 ## - Triggers/Corner: os agentes da área de espera (Enemies/AgentsGates) encurralam o boneco no beco
 ##   e atiram (é só piada). Depois o alçapão (`chute_hatch`, blocos do Terrain) abre para o escorregador.
 ## - Triggers/Boarding: entra no avião do portão 8 (Cairo); os agentes (Enemies/AgentsBaggage) chegam atrasados.
@@ -17,7 +22,23 @@ const FALL_MARGIN := 300.0
 ## Blocos do Terrain que somem depois da cena do tiro (alçapão do escorregador de bagagens).
 @export var chute_hatch: Rect2i = Rect2i(9, 32, 2, 4)
 
+@export_group("Eventos")
+## Área (Area2D) onde os agentes do saguão desistem: param, pegam fôlego e somem.
+@export_node_path("Area2D") var give_up_area: NodePath = ^"Obstacles/CrowdCheckIn5"
+## Os agentes param de vez no meio da `give_up_area` + isso (x); o segundo fica `give_up_spacing` px atrás.
+@export var give_up_offset: float = 0.0
+@export var give_up_spacing: float = 24.0
+## Área (Area2D) que dispara a cena da janela (o boneco olha os aviões).
+@export_node_path("Area2D") var window_area: NodePath = ^"Checkpoints/Kiosk2"
+@export var window_x: float = 3612.0 ## Posição x onde o boneco para, de frente para a janela.
+@export var window_facing: int = 1 ## Para que lado fica a janela (1 = direita, -1 = esquerda).
+@export var window_walk_speed: float = 110.0
+@export_group("")
+
 var _corner_done: bool = false
+var _agents_gave_up: bool = false
+var _give_up_spawn: Vector2 ## Checkpoint do boneco na hora em que os agentes desistiram.
+var _window_done: bool = false
 var _ending: bool = false
 
 @onready var player: Player = $Player
@@ -41,6 +62,13 @@ func _ready() -> void:
 	var chute_hint := get_node_or_null("Hints/HintChute") as CanvasItem
 	if chute_hint:
 		chute_hint.visible = false
+	var give_up := get_node_or_null(give_up_area) as Area2D
+	if give_up:
+		give_up.body_entered.connect(_on_give_up_entered)
+	var window := get_node_or_null(window_area) as Area2D
+	if window:
+		window.body_entered.connect(_on_window_entered)
+	player.died.connect(_on_player_died)
 	if GameSettings.cutscenes_enabled:
 		_play_intro.call_deferred()
 
@@ -94,6 +122,49 @@ func _on_info_finished() -> void:
 	player.facing = -1 # Vira para ver os agentes.
 	await Dialogue.play("airport_agents")
 	player.facing = 1
+	player.set_cutscene_mode(false)
+
+
+## Os agentes do saguão cansam de vez: correm até a `give_up_area` e ficam lá pegando fôlego.
+func _on_give_up_entered(body: Node2D) -> void:
+	if _agents_gave_up or not body is Player:
+		return
+	_agents_gave_up = true
+	_give_up_spawn = player.spawn_position
+	var agents: Array[Agent] = _agents("AgentsHall")
+	var stop_x: float = (get_node(give_up_area) as Node2D).global_position.x + give_up_offset
+	# Quem está mais perto do ponto fica na frente.
+	agents.sort_custom(func(a: Agent, b: Agent) -> bool:
+		return absf(a.global_position.x - stop_x) < absf(b.global_position.x - stop_x))
+	var back: float = -signf(stop_x - agents[0].global_position.x) if agents.size() > 0 else -1.0
+	for i in agents.size():
+		agents[i].give_up(stop_x + back * give_up_spacing * i)
+
+
+func _on_player_died() -> void:
+	# Morreu antes de chegar num checkpoint novo: volta para antes do evento, os agentes também.
+	if _agents_gave_up and player.spawn_position == _give_up_spawn:
+		_agents_gave_up = false
+		for agent in _agents("AgentsHall"):
+			agent.come_back()
+
+
+## Chegou no quiosque: anda até a janela, olha os aviões e comenta.
+func _on_window_entered(body: Node2D) -> void:
+	if _window_done or not body is Player or not GameSettings.cutscenes_enabled:
+		return
+	_window_done = true
+	player.set_cutscene_mode(true)
+	player.velocity = Vector2.ZERO
+	var dx: float = window_x - player.global_position.x
+	if absf(dx) > 2.0:
+		player.facing = int(signf(dx))
+		await create_tween().tween_property(player, "global_position:x", window_x,
+				absf(dx) / window_walk_speed).finished
+	player.velocity = Vector2.ZERO
+	player.facing = window_facing
+	await get_tree().create_timer(1.0).timeout # olhando os aviões...
+	await Dialogue.play("airport_window")
 	player.set_cutscene_mode(false)
 
 

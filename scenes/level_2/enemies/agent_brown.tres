@@ -1,18 +1,10 @@
-[gd_resource type="Resource" script_class="AgentStats" format=3]
+[gd_resource type="Resource" script_class="AgentStats" format=3 uid="uid://d5cldfbxk2sb"]
 
-[ext_resource type="Script" path="res://scenes/enemies/agent_stats.gd" id="1_stats"]
+[ext_resource type="Script" uid="uid://16hy3jqu00xo" path="res://scenes/enemies/agent_stats.gd" id="1_stats"]
 
 [resource]
 script = ExtResource("1_stats")
 run_speed = 195.0
-acceleration = 800.0
 run_blocks = 73
 rest_time = 1.4
 throws_suitcases = true
-throw_cooldown = 1.8
-throw_min_distance = 70.0
-throw_max_distance = 260.0
-throw_flight_time = 0.65
-throw_while_resting = true
-suitcase_damage = 5.0
-suitcase_knockback = Vector2(240, 170)

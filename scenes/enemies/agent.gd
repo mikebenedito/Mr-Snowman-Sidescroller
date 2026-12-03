@@ -10,8 +10,10 @@ extends Chaser
 ## - Os números ficam nos arquivos `stats` (agent_jones.tres / agent_brown.tres), um por tipo.
 ## - Para no `stop_marker` gritando; volta ao início quando o boneco morre;
 ##   caindo num buraco, reaparece atrás do boneco.
+## - `give_up(x)` (evento da fase): corre até x e fica ali de vez pegando fôlego; não persegue mais
+##   até `come_back()`.
 
-enum State { WAITING, CHASING, RESTING, STOPPED }
+enum State { WAITING, CHASING, RESTING, STOPPED, GIVING_UP }
 
 const BLOCK: float = 16.0
 const JONES_STATS: AgentStats = preload("res://scenes/level_2/enemies/agent_jones.tres")
@@ -52,6 +54,8 @@ var _run_distance: float = 0.0 ## Quanto já correu desde o último descanso (px
 var _throw_timer: float = 0.0
 var _windup_timer: float = -1.0 ## >= 0: segurando a mala para jogar.
 var _player: Player
+var _give_up_x: float = 0.0 ## Onde para de vez (evento give_up).
+var _give_up_arrived: bool = false
 
 @onready var visual: Node2D = $Visual
 @onready var grab: Hazard = $Bite
@@ -78,6 +82,8 @@ func _find_player() -> void:
 
 ## Volta para o começo, esperando de novo.
 func reset() -> void:
+	if state == State.GIVING_UP:
+		return # desistiu: só volta com come_back()
 	global_position = _start_position
 	velocity = Vector2.ZERO
 	state = State.WAITING
@@ -102,6 +108,48 @@ func stand_still() -> void:
 
 func is_resting() -> bool:
 	return state == State.RESTING
+
+
+## Evento da fase: corre até `stop_x` (ou para onde está, se for NAN) e fica ali de vez pegando fôlego.
+## Não persegue mais, nem quando o boneco morre, até chamar `come_back()`.
+func give_up(stop_x: float = NAN) -> void:
+	if state == State.GIVING_UP:
+		return
+	var was_hidden: bool = state == State.WAITING and not visible
+	state = State.GIVING_UP
+	_windup_timer = -1.0
+	_pause_timer = 0.0
+	_give_up_x = global_position.x if is_nan(stop_x) else stop_x
+	_give_up_arrived = false
+	if was_hidden:
+		# Nem tinha aparecido: some de vez.
+		visible = false
+		process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Desfaz o `give_up()`: volta para o começo, esperando de novo.
+func come_back() -> void:
+	state = State.WAITING
+	process_mode = Node.PROCESS_MODE_INHERIT
+	reset()
+
+
+## GIVING_UP: corre até o ponto de parada e fica ali ofegando.
+func _update_giving_up(delta: float) -> void:
+	var dx: float = _give_up_x - global_position.x
+	if not _give_up_arrived and absf(dx) > 4.0:
+		facing = int(signf(dx))
+		velocity.x = move_toward(velocity.x, facing * stats.run_speed, stats.acceleration * delta)
+		# Não passa do ponto.
+		if absf(velocity.x * delta) >= absf(dx):
+			velocity.x = dx / delta
+		return
+	if not _give_up_arrived:
+		_give_up_arrived = true
+		shout_label.text = "AGENT_TIRED"
+		shout_label.visible = true
+	velocity.x = move_toward(velocity.x, 0.0, stats.acceleration * delta)
+	_face_player()
 
 
 func _physics_process(delta: float) -> void:
@@ -136,6 +184,8 @@ func _physics_process(delta: float) -> void:
 		State.STOPPED:
 			velocity.x = move_toward(velocity.x, 0.0, stats.acceleration * delta)
 			_face_player()
+		State.GIVING_UP:
+			_update_giving_up(delta)
 
 	_update_throw(delta)
 
@@ -143,11 +193,13 @@ func _physics_process(delta: float) -> void:
 	move_chaser(delta, velocity.y <= jump_velocity * 0.8)
 
 	var waiting: bool = state == State.WAITING
-	visible = not (waiting and hidden_until_start)
-	grab.enabled = not waiting
+	var giving_up: bool = state == State.GIVING_UP
+	if not giving_up:
+		visible = not (waiting and hidden_until_start)
+	grab.enabled = not waiting and not giving_up
 	visual.scale.x = facing
 	visual.set("running", absf(velocity.x) > 10.0)
-	visual.set("tired", state == State.RESTING)
+	visual.set("tired", state == State.RESTING or (giving_up and _give_up_arrived))
 	visual.set("holding_suitcase", _windup_timer >= 0.0)
 
 

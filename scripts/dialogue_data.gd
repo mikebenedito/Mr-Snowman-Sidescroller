@@ -58,6 +58,10 @@ const LINES := {
 		["MR_SNOWMAN", "AGENTS_5"],
 		["AGENT_BROWN", "AGENTS_6"],
 	],
+	"airport_window": [
+		["MR_SNOWMAN", "WINDOW_1"],
+		["MR_SNOWMAN", "WINDOW_2"],
+	],
 	"corner_threat": [
 		["AGENT_JONES", "CORNER_1"],
 		["MR_SNOWMAN", "CORNER_2"],
