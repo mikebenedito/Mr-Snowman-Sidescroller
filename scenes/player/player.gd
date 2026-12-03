@@ -144,6 +144,9 @@ var _loop_exit_timer: float = 0.0
 var _on_surface: bool = false
 var _surface_speed: float = 0.0 ## Velocidade ao longo da superfície (sinal = sentido da tangente).
 var _surface_normal: Vector2 = Vector2.UP
+## Escadas rolantes encostando no boneco (avisadas pela própria escada) e a que está sob os pés agora.
+var _escalators: Array[Escalator] = []
+var _escalator: Escalator = null
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var visual: Node2D = $Visual
@@ -167,6 +170,7 @@ func _physics_process(delta: float) -> void:
 	var on_floor: bool = is_on_floor()
 
 	_update_timers(delta, on_floor)
+	_escalator = _escalator_under_feet(on_floor)
 	if input_dir != 0:
 		facing = input_dir
 	_update_loop_layers()
@@ -203,7 +207,7 @@ func _physics_process(delta: float) -> void:
 		_handle_jump()
 
 	var speed_before: float = velocity.x
-	move_and_slide()
+	_move_with_escalator(on_floor)
 	if _try_stick_to_curve(speed_before, on_floor):
 		_update_camera(delta)
 		_update_visual(delta)
@@ -298,6 +302,20 @@ func acceleration_multiplier() -> float:
 ## Até onde a velocidade de corrida pode subir agora.
 func top_run_speed() -> float:
 	return maxf(max_run_speed, _rush_max_run_speed) if is_sugar_rushing() else max_run_speed
+
+
+## Chamados pela escada rolante quando o boneco encosta / sai dela.
+func enter_escalator(escalator: Escalator) -> void:
+	if not _escalators.has(escalator):
+		_escalators.append(escalator)
+
+
+func exit_escalator(escalator: Escalator) -> void:
+	_escalators.erase(escalator)
+
+
+func is_on_escalator() -> bool:
+	return _escalator != null
 
 
 ## Multidão (fase 2): não deixa passar de `max_speed` e a velocidade de corrida volta ao começo.
@@ -527,6 +545,26 @@ func _process_loop(delta: float) -> void:
 	_loop_rotation = _loop.up_at(_loop_offset).angle() + PI / 2.0
 
 
+## A escada rolante em que o boneco está pisando (o chão tem a mesma inclinação dela), ou null.
+func _escalator_under_feet(on_floor: bool) -> Escalator:
+	return Escalator.under_feet(self, _escalators) if on_floor else null
+
+
+## move_and_slide() + a escada rolante levando o boneco (parado = só a escada leva).
+## Pulando da escada, leva junto o empurrão dela para o lado.
+func _move_with_escalator(on_floor: bool) -> void:
+	if _escalator == null or not on_floor or is_dashing:
+		move_and_slide()
+		return
+	if velocity.y < 0.0 and _jump_buffer_timer <= 0.0 and _coyote_timer <= 0.0:
+		# Acabou de pular: o empurrão da escada vira parte do pulo.
+		velocity.x += _escalator.carry_velocity().x
+		move_and_slide()
+		return
+	move_and_slide()
+	_escalator.carry(self, get_physics_process_delta_time())
+
+
 ## Correndo rápido contra um obstáculo pequeno (lata de lixo, caixa de correio):
 ## derruba ele e perde só um pouco de velocidade. Devagar, ele bloqueia normalmente.
 func _try_knock_over(speed_before: float) -> bool:
@@ -572,7 +610,8 @@ func _apply_horizontal(delta: float, input_dir: int, on_floor: bool) -> void:
 		return
 
 	var floor_normal: Vector2 = get_floor_normal() if on_floor else Vector2.UP
-	var on_slope: bool = on_floor and absf(floor_normal.x) >= min_slope
+	# Na escada rolante a ladeira não puxa: ela é tratada como chão plano (quem leva é a escada).
+	var on_slope: bool = on_floor and absf(floor_normal.x) >= min_slope and _escalator == null
 
 	# Ladeira: puxa o boneco para baixo, mesmo sem apertar nada.
 	if on_slope:
@@ -649,7 +688,11 @@ func _handle_jump() -> void:
 ## para cima ao sair do topo (em vez de só cair).
 func _update_ramp_launch(delta: float) -> void:
 	var on_floor_now: bool = is_on_floor()
-	if on_floor_now:
+	if _escalator:
+		# Escada rolante não é rampa: chegar no topo dela não lança o boneco.
+		_ramp_lift = 0.0
+		_ramp_memory = 0.0
+	elif on_floor_now:
 		var n: Vector2 = get_floor_normal()
 		var going_uphill: bool = absf(n.x) >= min_slope and n.y < -0.5 and signf(velocity.x) == -signf(n.x)
 		if going_uphill:

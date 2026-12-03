@@ -29,7 +29,7 @@ var _shape: CollisionShape2D
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 2
+	collision_mask = 2 | 4 # Player + inimigos (os agentes também ficam lentos no meio do povo)
 	_update_shape()
 
 
@@ -50,6 +50,8 @@ func _physics_process(_delta: float) -> void:
 	for body in get_overlapping_bodies():
 		if body is Player:
 			(body as Player).limit_speed(max_speed)
+		elif body is Chaser:
+			(body as Chaser).limit_speed(max_speed)
 
 
 func _process(delta: float) -> void:

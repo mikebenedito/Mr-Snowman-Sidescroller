@@ -86,6 +86,7 @@ AIRPORT_END_2,"The snowman boarded. Gate 8... flight to Cairo.","O boneco embarc
 AIRPORT_END_3,"Egypt? Wasn't he going to the North Pole?","Egito? Ele não ia pro Polo Norte?","¿Egipto? ¿No iba al Polo Norte?"
 AIRPORT_END_4,"...I don't think he can read.","...Acho que ele não sabe ler.","...Creo que no sabe leer."
 AGENT_SHOUT,FREEZE!,PARADO!,¡ALTO!
+AGENT_TIRED,*pant* *pant*,*arf* *arf*,*jadeo*
 GATE_7,GATE 7 · NORTH POLE,PORTÃO 7 · POLO NORTE,PUERTA 7 · POLO NORTE
 GATE_8,GATE 8 · CAIRO,PORTÃO 8 · CAIRO,PUERTA 8 · EL CAIRO
 SECURITY_CLOSED,CLOSED,FECHADO,CERRADO

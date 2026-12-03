@@ -1,5 +1,5 @@
 class_name Dog
-extends CharacterBody2D
+extends Chaser
 ## Cachorro: fica esperando até o Mr Snowman passar do marcador de início,
 ## aí persegue e morde. Não pode ser vencido — para de perseguir quando chega
 ## no marcador de fim (ex.: uma cerca). Pula obstáculos e buracos pequenos sozinho.
@@ -8,6 +8,7 @@ extends CharacterBody2D
 ##   `stop_marker` pode ficar em cima de uma plataforma: o cachorro para ao pisar nela.
 ## - Se cair num buraco, reaparece atrás do Mr Snowman e continua perseguindo.
 ## - Se o Mr Snowman morrer, o cachorro volta para onde começou e espera de novo.
+## - Multidão e escada rolante: regras comuns em `Chaser` (base também do Agent).
 
 enum State { WAITING, CHASING, STOPPED }
 
@@ -29,7 +30,6 @@ enum State { WAITING, CHASING, STOPPED }
 @export var gravity: float = 1000.0
 @export var pause_after_bite: float = 0.6 ## Segundos parado depois de morder.
 @export var hidden_until_start: bool = false ## Fica invisível enquanto espera (aparece "do nada" correndo).
-@export var death_y: float = 1200.0 ## Se cair abaixo disso (buraco), reaparece atrás do jogador.
 @export var respawn_distance: float = 280.0 ## Distância atrás do jogador onde o cachorro reaparece.
 @export var respawn_delay: float = 1.2 ## Segundos parado depois de reaparecer (vantagem para o jogador).
 
@@ -119,10 +119,9 @@ func _physics_process(delta: float) -> void:
 			if absf(dx) > 4.0:
 				facing = int(signf(dx))
 
-	move_and_slide()
-
-	if global_position.y > death_y:
-		fell_in_hole()
+	# Multidão, escada rolante e buraco (Chaser). Subindo a rampa a velocidade y já é negativa;
+	# só pulo tem y perto do `jump_velocity`.
+	move_chaser(delta, _climb_jumping or velocity.y <= jump_velocity * 0.8)
 
 	var waiting: bool = state == State.WAITING
 	visible = not (waiting and hidden_until_start)
@@ -175,12 +174,15 @@ func _chase(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, dir * run_speed, acceleration * delta)
 
 	# Pula obstáculos (parede na frente) e buracos (sem chão na frente).
-	if is_on_floor() and dir != 0:
+	# Em cima da escada rolante não pula nada (a rampa não é parede nem buraco; pulando, a escada não leva).
+	if is_on_floor() and dir != 0 and escalator_under_feet() == null:
 		wall_check.target_position.x = absf(wall_check.target_position.x) * facing
 		ledge_check.position.x = absf(ledge_check.position.x) * facing
 		wall_check.force_raycast_update()
 		ledge_check.force_raycast_update()
-		if wall_check.is_colliding() or not ledge_check.is_colliding():
+		# O pé da escada rolante também não é parede: entra nela andando.
+		var wall: bool = wall_check.is_colliding() and not wall_check.get_collider() is Escalator
+		if wall or not ledge_check.is_colliding():
 			velocity.y = jump_velocity
 
 
@@ -302,7 +304,7 @@ func _on_bite_hit(_p: Player) -> void:
 	_pause_timer = pause_after_bite
 
 
-## Caiu num buraco (passou do death_y ou entrou numa KillZone).
+## Caiu num buraco (passou do death_y ou entrou numa KillZone): reaparece atrás do boneco.
 func fell_in_hole() -> void:
 	# Só reaparece atrás do boneco se ele estiver na mesma linha (senão surgia do nada em outra).
 	if state == State.CHASING and absf(_player.global_position.y - global_position.y) <= give_up_height:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AgentStats" format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/agent_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+run_speed = 235.0
+acceleration = 900.0
+run_blocks = 88
+rest_time = 1.4
+throws_suitcases = false

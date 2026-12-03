@@ -58,8 +58,8 @@ func _fit_to_map() -> void:
 		player.camera.limit_bottom = int(bottom)
 	player.death_y = bottom + FALL_MARGIN
 	for child in find_children("*", "", true, false):
-		if child is Dog:
-			(child as Dog).death_y = bottom + FALL_MARGIN
+		if child is Chaser:
+			(child as Chaser).death_y = bottom + FALL_MARGIN
 
 
 func _play_intro() -> void:
