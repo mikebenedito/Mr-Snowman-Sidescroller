@@ -1,0 +1,86 @@
+MR. SNOWMAN - ROTEIROS ORIGINAIS (escritos pelo usuário)
+=======================================================
+
+Só o que o usuário escreveu, sem as sugestões e implementações do Claude.
+(Versões completas, com sugestões e notas de implementação: docs/roteiro_fase1.md e docs/roteiro_fase2.md)
+
+
+-------------------------------------------------------
+FASE 1 - A RUA (TUTORIAL)   (escrito em 2026-11-28)
+-------------------------------------------------------
+
+1. Abertura - Mr Snowman sai da frente da casa da criança, onde morava com a
+   falecida esposa (poça da Ms Snowman ao lado).
+
+2. Derretendo - anda um pouco e sente que está derretendo.
+
+3. Primeiro sorvete - come um sorvete de chocolate (coletável), recupera um
+   pouco de vida e reverte um pouco o derretimento.
+
+4. Primeira perseguição - um cachorro vem atrás dele; ele foge deslizando e
+   pulando obstáculos.
+
+5. Despista o cachorro.
+
+6. Pedindo informação - encontra uma pessoa e pergunta para que lado fica o
+   Polo Norte. A pessoa diz que é muito longe, que ele precisa ir de avião,
+   que para isso precisa ir ao aeroporto, que também é longe, e que deve pegar
+   um ônibus até lá.
+
+7. Segunda perseguição - o cachorro aparece de novo e o persegue.
+   - Durante a fuga, placas indicam a direção do ônibus para o aeroporto.
+   - Passa por dois agentes da CIA tomando sorvete num caminhão de sorvete;
+     eles acham estranho um boneco de neve andando por aí.
+
+8. Final - despista o cachorro, chega ao ponto de ônibus a tempo e entra no
+   ônibus para o aeroporto. O ônibus sai.
+
+9. Gancho - logo depois os dois agentes da CIA chegam ao ponto e ligam para o
+   chefe. Fim da fase.
+
+Elementos da fase:
+- Obstáculos (estilo norte-americano): latas de lixo, carros, caixas de
+  correio, churrasqueiras.
+- Buracos onde o Mr Snowman pode cair e morrer.
+- Cachorro que persegue e morde (mordida = derrete).
+- Coletáveis: sorvete de chocolate (cura); sorvete de morango (cura + boost).
+- Checkpoint: caminhão de sorvete.
+
+
+-------------------------------------------------------
+FASE 2 - O AEROPORTO   (escrito em 2026-12-02)
+-------------------------------------------------------
+
+1. Chegada - o ônibus da fase 1 chega na entrada do aeroporto; Mr Snowman
+   desce. O aeroporto está lotado de gente.
+
+2. Pedindo informação - anda um pouquinho e pergunta a alguém onde fica o
+   Polo Norte. A pessoa diz que ele precisa ir para o portão (plataforma) X.
+
+3. Os agentes - assim que a pessoa termina de falar, aparecem os dois agentes
+   (no original: "FBI"):
+   "Ei, você, boneco! Você vem com a gente."
+   "Pro Polo Norte?"
+   "Não, cara. Pra Área 51."
+   O boneco recusa; os agentes dizem que vão ter que usar a força.
+   Começa a perseguição.
+
+4. Perseguição - desviando de multidões, cadeiras, gente dormindo no chão,
+   malas e carrinhos de bagagem. Quiosques de sorvete = checkpoints.
+
+5. Encurralado - os agentes o encurralam e ameaçam atirar. Ele tenta fugir e
+   é baleado: segura o lugar do tiro com a mãozinha de graveto, faz uma pausa,
+   olha o ferimento... e percebe que não se machucou, porque é um boneco de
+   neve. Volta a fugir.
+
+6. Embarque - entra correndo num avião no portão vizinho ao que lhe indicaram
+   no começo, deixando os agentes para trás.
+
+7. Gancho - os agentes pedem reforço e dizem que o boneco embarcou para o
+   Egito. Fim da fase.
+
+Respostas do usuário depois do roteiro:
+- Os agentes são os mesmos Jones e Brown da fase 1 (CIA).
+- Entra no portão errado porque está muito rápido e não sabe ler.
+- O tiro é só piada (não tira vida).
+- Os agentes perseguem em trechos, igual ao cachorro.

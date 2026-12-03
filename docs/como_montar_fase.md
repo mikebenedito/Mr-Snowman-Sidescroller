@@ -1,6 +1,6 @@
 # Como montar a fase no Godot
 
-A fase 1 fica em `scenes/levels/street_level.tscn`. Abra ela no editor (clique duplo no painel **FileSystem**).
+A fase 1 fica em `scenes/level_1/street_level.tscn`. Abra ela no editor (clique duplo no painel **FileSystem**).
 
 ## 1. Pintar o terreno (tiles)
 
@@ -56,35 +56,37 @@ Na paleta, embaixo de tudo, tem um **bloco 10x10 com um buraco redondo**, feito 
 
 ## 2. Colocar objetos (arrastar e soltar)
 
+Os objetos ficam separados por fase: `scenes/level_1/` (rua) e `scenes/level_2/` (aeroporto), cada uma com as subpastas `obstacles/`, `enemies/`, `collectibles/`, `checkpoints/` e `parts/`. Onde a tabela diz `level_N`, o objeto existe nas duas fases: use o da pasta da fase que você está montando (são cópias independentes).
+
 No painel **FileSystem**, arraste a cena para a tela. Depois, no painel **Scene**, arraste o objeto para dentro da "gaveta" certa (só para organizar; funciona em qualquer lugar).
 
 | O quê | Cena | Gaveta | Ajustes no Inspetor |
 |---|---|---|---|
-| Sorvete de chocolate | `scenes/collectibles/ice_cream.tscn` | IceCreams | — |
-| Latinha de Soda | `scenes/collectibles/soda_can.tscn` | IceCreams | Sugar Rush: `rush_duration` (3 s), `acceleration_multiplier` (4), `rush_run_speed` (400) |
-| Caminhão (checkpoint) | `scenes/checkpoints/ice_cream_truck.tscn` | Checkpoints | `facing` (Direita/Esquerda) |
-| Lata de lixo / caixa de correio | `scenes/obstacles/trash_can.tscn` / `mailbox.tscn` | Obstacles | — (atropela acima de 300 de velocidade) |
-| Carro (plataforma) | `scenes/obstacles/car.tscn` | Obstacles | `car_color` |
-| Churrasqueira | `scenes/obstacles/grill.tscn` | Obstacles | — |
+| Sorvete de chocolate | `scenes/level_N/collectibles/ice_cream.tscn` | IceCreams | — |
+| Latinha de Soda | `scenes/level_N/collectibles/soda_can.tscn` | IceCreams | Sugar Rush: `rush_duration` (3 s), `acceleration_multiplier` (4), `rush_run_speed` (400) |
+| Caminhão (checkpoint) | `scenes/level_1/checkpoints/ice_cream_truck.tscn` | Checkpoints | `facing` (Direita/Esquerda) |
+| Lata de lixo / caixa de correio | `scenes/level_1/obstacles/trash_can.tscn` / `mailbox.tscn` | Obstacles | — (atropela acima de 300 de velocidade) |
+| Carro (plataforma) | `scenes/level_1/obstacles/car.tscn` | Obstacles | `car_color` |
+| Churrasqueira | `scenes/level_1/obstacles/grill.tscn` | Obstacles | — |
 | Loop | `scenes/rails/speed_loop.tscn` | Rails | `direction`, `radius`, `min_speed`, `show_track` |
 | Descida com curva (liga linhas) | `scenes/rails/speed_loop.tscn` | Rails | `shape` = DROP_TURN, `drop_height`, `min_speed` 20, `ride_min_speed` 420 |
-| Zona de queda (fundo de buraco) | `scenes/level_parts/kill_zone.tscn` | KillZones | tamanho no `CollisionShape2D` → `Shape` → `Size` |
-| Fala quando passa | `scenes/level_parts/dialogue_trigger.tscn` | Triggers | `dialogue_id`, `pause_game` |
-| Dica na tela | `scenes/level_parts/hint.tscn` | Hints | `text` = chave (ex.: `HINT_JUMP`); `appear_distance` = só aparece com o boneco a essa distância (0 = sempre visível); `disappear_distance` = some de vez quando ele se afasta (0 = nunca some). O `disappear_distance` nunca pode ser menor que o `appear_distance`, senão a dica some assim que aparece |
-| Cachorro | `scenes/enemies/dog.tscn` | Enemies | `start_marker`, `stop_marker`, `hidden_until_start`, `follow_up_platforms` |
-| Cerca (onde o cachorro para) | `scenes/level_parts/fence.tscn` | Enemies | — |
-| Cenário (casa, poça, placa, cone, rampa de madeira, ônibus, ponto) | `scenes/level_parts/prop.tscn` | Props | `kind`, `flip_h` |
-| Churrasqueiro (vira o hambúrguer) | `scenes/level_parts/griller.tscn` | NPCs | `facing`; deixe os pés a **16 px** do meio da churrasqueira. `run_along_grills` = corre pela fileira de churrasqueiras em volta dele virando todos os hambúrgueres (`run_speed`). A fala aparece com o boneco a até `speech_distance` px |
-| Pessoa (carteiro, agentes, motorista, atendente) | `scenes/level_parts/npc.tscn` | NPCs | `kind`, `facing`, `holding_ice_cream` |
+| Zona de queda (fundo de buraco) | `scenes/level_N/parts/kill_zone.tscn` | KillZones | tamanho no `CollisionShape2D` → `Shape` → `Size` |
+| Fala quando passa | `scenes/level_N/parts/dialogue_trigger.tscn` | Triggers | `dialogue_id`, `pause_game` |
+| Dica na tela | `scenes/level_N/parts/hint.tscn` | Hints | `text` = chave (ex.: `HINT_JUMP`); `appear_distance` = só aparece com o boneco a essa distância (0 = sempre visível); `disappear_distance` = some de vez quando ele se afasta (0 = nunca some). O `disappear_distance` nunca pode ser menor que o `appear_distance`, senão a dica some assim que aparece |
+| Cachorro | `scenes/level_1/enemies/dog.tscn` | Enemies | `start_marker`, `stop_marker`, `hidden_until_start`, `follow_up_platforms` |
+| Cerca (onde o cachorro para) | `scenes/level_1/parts/fence.tscn` | Enemies | — |
+| Cenário (casa, poça, placa, cone, rampa de madeira, ônibus, ponto) | `scenes/level_N/parts/prop.tscn` | Props | `kind`, `flip_h` |
+| Churrasqueiro (vira o hambúrguer) | `scenes/level_1/parts/griller.tscn` | NPCs | `facing`; deixe os pés a **16 px** do meio da churrasqueira. `run_along_grills` = corre pela fileira de churrasqueiras em volta dele virando todos os hambúrgueres (`run_speed`). A fala aparece com o boneco a até `speech_distance` px |
+| Pessoa (carteiro, agentes, motorista, atendente) | `scenes/level_N/parts/npc.tscn` | NPCs | `kind`, `facing`, `holding_ice_cream` |
 | **Aeroporto (fase 2):** | | | |
-| Quiosque de sorvete (checkpoint) | `scenes/checkpoints/ice_cream_kiosk.tscn` | Checkpoints | igual ao caminhão |
-| Agente que persegue | `scenes/enemies/agent.tscn` | Enemies | `who` (Jones/Brown) + tudo do cachorro (`start_marker`, `stop_marker`, `hidden_until_start`). Grita "PARADO!" quando para |
-| Multidão (freia o boneco) | `scenes/obstacles/crowd.tscn` | Obstacles | `width`, `max_speed` (90), `seed_value` (troca as cores). Dá para pular por cima ou passar de dash |
-| Esteira rolante | `scenes/level_parts/walkway.tscn` | Obstacles | `width`, `speed` (+ = leva para a direita, − = para a esquerda). A origem é a ponta esquerda |
-| Mala (atropela) / pilha de malas | `scenes/obstacles/suitcase.tscn` / `suitcase_pile.tscn` | Obstacles | `car_color` = cor da mala |
-| Gente dormindo no chão (pular) | `scenes/obstacles/sleeper.tscn` | Obstacles | `car_color` = cor da roupa |
-| Carrinho de bagagem / fileira de cadeiras (plataformas) | `scenes/obstacles/luggage_cart.tscn` / `chairs.tscn` | Obstacles | — |
-| Cenário do aeroporto | `scenes/level_parts/prop.tscn` | Props | `kind` = AIRPORT_DOORS, INFO_DESK, GATE (placa com Label filho), SECURITY, JET_BRIDGE, PLANE |
+| Quiosque de sorvete (checkpoint) | `scenes/level_2/checkpoints/ice_cream_kiosk.tscn` | Checkpoints | igual ao caminhão |
+| Agente que persegue | `scenes/level_2/enemies/agent.tscn` | Enemies | `who` (Jones/Brown) + tudo do cachorro (`start_marker`, `stop_marker`, `hidden_until_start`). Grita "PARADO!" quando para |
+| Multidão (freia o boneco) | `scenes/level_2/obstacles/crowd.tscn` | Obstacles | `width`, `max_speed` (90), `seed_value` (troca as cores). Dá para pular por cima ou passar de dash |
+| Esteira rolante | `scenes/level_2/parts/walkway.tscn` | Obstacles | `width`, `speed` (+ = leva para a direita, − = para a esquerda). A origem é a ponta esquerda |
+| Mala (atropela) / pilha de malas | `scenes/level_2/obstacles/suitcase.tscn` / `suitcase_pile.tscn` | Obstacles | `car_color` = cor da mala |
+| Gente dormindo no chão (pular) | `scenes/level_2/obstacles/sleeper.tscn` | Obstacles | `car_color` = cor da roupa |
+| Carrinho de bagagem / fileira de cadeiras (plataformas) | `scenes/level_2/obstacles/luggage_cart.tscn` / `chairs.tscn` | Obstacles | — |
+| Cenário do aeroporto | `scenes/level_2/parts/prop.tscn` | Props | `kind` = AIRPORT_DOORS, INFO_DESK, GATE (placa com Label filho), SECURITY, JET_BRIDGE, PLANE |
 
 **Origem dos objetos = no chão:** posicione a base do objeto em cima da linha do chão.
 
@@ -115,7 +117,7 @@ Fase 2: `airport_info` (atendente, gatilho `Triggers/Info`); automáticas: `airp
 
 ### Final da fase (ônibus)
 - Em **Props**: um `prop.tscn` com `kind` = BUS chamado **Bus**, e outro com `kind` = BUS_STOP.
-- Na raiz da cena (fora das gavetas): `scenes/level_parts/bus_stop_trigger.tscn`, com o nome **BusStopTrigger**, no ponto de ônibus.
+- Na raiz da cena (fora das gavetas): `scenes/level_1/parts/bus_stop_trigger.tscn`, com o nome **BusStopTrigger**, no ponto de ônibus.
 - Opcional: um Node2D chamado **EndAgents** (na raiz) com dois `npc.tscn` dentro (agentes Jones e Brown), um pouco antes do ponto. Eles aparecem no final e ligam para o chefe.
 
 ## 3. Testar
