@@ -44,6 +44,8 @@ const FALL_MARGIN := 300.0
 @export var corner_trigger_distance: float = 40.0 ## A cena começa com o boneco a essa distância (x) da porta.
 ## Onde os agentes param (px do boneco, do lado contrário ao da porta). Um por agente.
 @export var corner_agent_offsets: Array[float] = [70.0, 96.0]
+## Grupo de agentes (em Enemies) que persegue o boneco até a porta; some quando ele chega nela.
+@export var corner_chasers: String = "AgentsCorridor"
 @export_group("")
 
 const AGENT_SCENE := preload("res://scenes/level_2/enemies/agent.tscn")
@@ -233,6 +235,10 @@ func _check_corner_door() -> void:
 	var d: Vector2 = player.global_position - door.global_position
 	if absf(d.y) > 40.0 or absf(d.x) > corner_trigger_distance:
 		return
+	# Os agentes que vinham perseguindo pelo corredor dão lugar aos da cena (somem até ele morrer).
+	for agent in _agents(corner_chasers):
+		if agent.visible:
+			agent.vanish()
 	if not _corner_done:
 		_play_corner_scene(door)
 	elif player.spawn_position == _corner_spawn and _corner_agents_waiting():

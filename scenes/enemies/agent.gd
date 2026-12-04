@@ -505,6 +505,10 @@ func _on_checkpoint_reached() -> void:
 
 
 ## Some até o boneco morrer (fim do trecho deste agente).
+func vanish() -> void:
+	_vanish()
+
+
 func _vanish() -> void:
 	if state == State.GIVING_UP:
 		return
