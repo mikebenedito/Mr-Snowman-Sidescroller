@@ -45,6 +45,13 @@ const RAIL_HEIGHT: float = 18.0     ## Altura do corrimão acima dos degraus.
 	set(value):
 		people_seed = value
 		_setup_riders()
+## Em manutenção: só desenho (sem colisão, não leva ninguém), degraus parados, sem gente
+## e com faixas de bloqueio nas duas pontas.
+@export var maintenance: bool = false:
+	set(value):
+		maintenance = value
+		_setup_riders()
+		queue_redraw()
 
 ## Pessoas: {look, start, d (px andados na rampa), walked, walk_max}.
 var _riders: Array[Dictionary] = []
@@ -57,6 +64,8 @@ func _ready() -> void:
 		renamed.connect(_setup_riders)
 	else:
 		_connect_player.call_deferred()
+		if maintenance:
+			set_solid(false)
 
 
 func _connect_player() -> void:
@@ -122,6 +131,8 @@ func _setup_riders() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(name)) + people_seed * 7919
 	var count: int = people if people >= 0 else rng.randi_range(1, 3)
+	if maintenance:
+		count = 0
 	var ramp: float = _length() * sqrt(2.0)
 	# Espalhadas pela escada, com espaço entre elas.
 	var slot: float = ramp / float(maxi(count, 1))
@@ -186,6 +197,8 @@ func _draw() -> void:
 	# Degraus andando: riscos a cada 8 px, deslizando no sentido da escada.
 	var gap: float = 8.0
 	var along: float = speed / sqrt(2.0) * (1.0 if direction == Direction.UP else -1.0)
+	if maintenance:
+		along = 0.0 # parada
 	var shift: float = fposmod(_time * along, gap)
 	var x: float = shift
 	while x < _length():
@@ -201,9 +214,27 @@ func _draw() -> void:
 	draw_line(top, top + rail, Color("5b6478"), 2.0)
 	draw_circle(rail, 2.5, Color("1d1f24"))
 	draw_circle(top + rail, 2.5, Color("1d1f24"))
+	if maintenance:
+		_draw_barrier(Vector2.ZERO, s)
+		_draw_barrier(top, -s)
+		return
 	# Setinha amarela no meio mostrando o sentido.
 	var mid: Vector2 = top / 2.0 + Vector2(0, PANEL_THICKNESS / 2.0 + 2.0)
 	var dir: Vector2 = carry_velocity().normalized()
 	var perp := Vector2(-dir.y, dir.x)
 	draw_line(mid - dir * 4.0 + perp * 3.0, mid + dir * 2.0, Color("ffd34d"), 1.0)
 	draw_line(mid - dir * 4.0 - perp * 3.0, mid + dir * 2.0, Color("ffd34d"), 1.0)
+
+
+## Em manutenção: cavalete listrado (amarelo e preto) na ponta, um pouco para fora da escada.
+func _draw_barrier(at: Vector2, inward: float) -> void:
+	var x: float = at.x - inward * 10.0
+	var y: float = at.y
+	var post := Color("5b6478")
+	draw_rect(Rect2(x - 9, y - 14, 2, 14), post)
+	draw_rect(Rect2(x + 7, y - 14, 2, 14), post)
+	for i in 5:
+		var c: Color = Color("f1c40f") if i % 2 == 0 else Color("1e2430")
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 10 + i * 4, y - 14), Vector2(x - 6 + i * 4, y - 14),
+				Vector2(x - 8 + i * 4, y - 10), Vector2(x - 12 + i * 4, y - 10)]), c)
+

@@ -14,8 +14,8 @@ extends Node2D
 ##   o boneco atravessa ela para o outro lado (antes ela é sólida, é por onde ele desce).
 ## - `corner_door` (padrão: a porta Door): chegando perto dela, os agentes (Enemies/AgentsCorner, criados
 ##   pelo script se não existirem; só aparecem nesta cena) encurralam o boneco e atiram (é só piada).
-##   O zelador com a vassoura abre a porta e reclama do barulho; o boneco foge por ela e sai pela
-##   `corner_exit_door` (padrão: Door2). Depois disso a porta continua sendo passagem.
+##   O zelador com a vassoura abre a porta e reclama do barulho; o boneco foge descendo as ladeiras
+##   e os agentes perseguem (somem no próximo checkpoint).
 ## - Triggers/Boarding: entra no avião do portão 8 (Cairo); os agentes (Enemies/AgentsBaggage) chegam atrasados.
 
 const FALL_MARGIN := 300.0
@@ -38,11 +38,9 @@ const FALL_MARGIN := 300.0
 @export_node_path("Escalator") var window_opens_escalator: NodePath = ^"Obstacles/Escalator2"
 @export_group("Beco (cena do tiro)")
 ## Porta onde o boneco é encurralado. Chegando perto dela começa a cena: os agentes aparecem atrás
-## dele e atiram, o zelador abre a porta e reclama do barulho, e o boneco foge por ela.
+## dele e atiram, o zelador abre a porta e reclama do barulho, e o boneco foge pelas ladeiras
+## com os agentes atrás (seguem as pegadas dele; somem no próximo checkpoint).
 @export_node_path("Prop") var corner_door: NodePath = ^"Door"
-## Porta por onde o boneco sai do outro lado. Vazio = ele volta a aparecer na mesma porta.
-@export_node_path("Prop") var corner_exit_door: NodePath = ^"Door2"
-@export var corner_exit_facing: int = 1 ## Para que lado ele sai andando da porta de saída.
 @export var corner_trigger_distance: float = 40.0 ## A cena começa com o boneco a essa distância (x) da porta.
 ## Onde os agentes param (px do boneco, do lado contrário ao da porta). Um por agente.
 @export var corner_agent_offsets: Array[float] = [70.0, 96.0]
@@ -54,6 +52,7 @@ const JANITOR_BROOM_SCENE := preload("res://scenes/level_2/parts/janitor_broom.t
 var _corner_done: bool = false
 var _corner_busy: bool = false
 var _corner_janitor: Janitor
+var _corner_spawn: Vector2 ## Checkpoint do boneco na hora da cena do beco.
 var _agents_gave_up: bool = false
 var _give_up_spawn: Vector2 ## Checkpoint do boneco na hora em que os agentes desistiram.
 var _window_done: bool = false
@@ -208,6 +207,8 @@ func _setup_corner() -> void:
 			agent.who = who
 			agent.scripted_only = true # nunca persegue sozinho
 			agent.hidden_until_start = true
+			agent.follow_path = true # desce as ladeiras atrás dele
+			agent.vanish_at_checkpoint = true
 			agent.position = door.global_position
 			group.add_child(agent)
 	_corner_janitor = JANITOR_BROOM_SCENE.instantiate()
@@ -221,7 +222,8 @@ func _physics_process(_delta: float) -> void:
 	_check_corner_door()
 
 
-## Chegou na porta do beco: a primeira vez, a cena; depois, a porta é só passagem.
+## Chegou na porta do beco: a primeira vez, a cena. Se ele morrer depois e voltar (sem checkpoint
+## novo), os agentes aparecem de novo atrás dele e voltam a perseguir, sem as falas.
 func _check_corner_door() -> void:
 	if _corner_busy or not player.controls_enabled:
 		return
@@ -229,36 +231,47 @@ func _check_corner_door() -> void:
 	if door == null:
 		return
 	var d: Vector2 = player.global_position - door.global_position
-	if absf(d.y) > 40.0:
+	if absf(d.y) > 40.0 or absf(d.x) > corner_trigger_distance:
 		return
-	if not _corner_done and absf(d.x) <= corner_trigger_distance:
+	if not _corner_done:
 		_play_corner_scene(door)
-	elif _corner_done and absf(d.x) <= 8.0 and get_node_or_null(corner_exit_door):
-		_corner_busy = true
-		player.set_cutscene_mode(true)
-		await _escape_through_door(door)
-		door.door_open = false
-		player.set_cutscene_mode(false)
-		_corner_busy = false
+	elif player.spawn_position == _corner_spawn and _corner_agents_waiting():
+		_place_corner_agents(door)
+		for agent in _agents("AgentsCorner"):
+			agent.start_chase()
 
 
-## Encurralado: os agentes atiram (é só piada), o zelador abre a porta e o boneco foge por ela.
+func _corner_agents_waiting() -> bool:
+	for agent in _agents("AgentsCorner"):
+		if agent.state != Agent.State.WAITING:
+			return false
+	return true
+
+
+## Põe os agentes do beco atrás do boneco (do lado contrário ao da porta), parados.
+func _place_corner_agents(door: Prop) -> float:
+	var away: float = signf(player.global_position.x - door.global_position.x)
+	if away == 0.0:
+		away = 1.0
+	var agents: Array[Agent] = _agents("AgentsCorner")
+	for i in agents.size():
+		var offset: float = corner_agent_offsets[i % corner_agent_offsets.size()] if not corner_agent_offsets.is_empty() else 70.0 + i * 26.0
+		agents[i].global_position = Vector2(player.global_position.x + away * offset, player.global_position.y)
+		agents[i].stand_still()
+	return away
+
+
+## Encurralado: os agentes atiram (é só piada) e o zelador abre a porta e reclama do barulho.
+## Depois disso o boneco foge descendo as ladeiras e os agentes vão atrás dele.
 func _play_corner_scene(door: Prop) -> void:
 	_corner_done = true
 	_corner_busy = true
-	player.set_cutscene_mode(true)
-	player.velocity = Vector2.ZERO
+	_corner_spawn = player.spawn_position
 	if GameSettings.cutscenes_enabled:
-		# Os agentes chegam pelo lado contrário ao da porta.
-		var away: float = signf(player.global_position.x - door.global_position.x)
-		if away == 0.0:
-			away = 1.0
+		player.set_cutscene_mode(true)
+		player.velocity = Vector2.ZERO
+		var away: float = _place_corner_agents(door)
 		player.facing = int(away)
-		var agents: Array[Agent] = _agents("AgentsCorner")
-		for i in agents.size():
-			var offset: float = corner_agent_offsets[i % corner_agent_offsets.size()] if not corner_agent_offsets.is_empty() else 70.0 + i * 26.0
-			agents[i].global_position = Vector2(player.global_position.x + away * offset, player.global_position.y)
-			agents[i].stand_still()
 		await get_tree().create_timer(0.5).timeout
 		await Dialogue.play("corner_threat")
 
@@ -280,42 +293,17 @@ func _play_corner_scene(door: Prop) -> void:
 		_corner_janitor.visible = true
 		await get_tree().create_timer(0.5).timeout
 		await Dialogue.play("corner_janitor")
-		await get_tree().create_timer(0.3).timeout
-		await _escape_through_door(door)
-		# O zelador volta para dentro, a porta fecha e os agentes ficam para trás (somem).
-		_corner_janitor.visible = false
-		for agent in agents:
-			agent.reset()
+		player.set_cutscene_mode(false)
 	else:
-		await _escape_through_door(door)
-	door.door_open = false
-	player.set_cutscene_mode(false)
+		_place_corner_agents(door)
+	# Foge! Os agentes vão atrás (seguindo as pegadas dele pelas ladeiras).
+	for agent in _agents("AgentsCorner"):
+		agent.start_chase()
 	_corner_busy = false
-
-
-## O boneco entra correndo na porta e sai pela `corner_exit_door` (se houver).
-func _escape_through_door(door: Prop) -> void:
-	door.door_open = true
-	var dx: float = door.global_position.x - player.global_position.x
-	if absf(dx) > 1.0:
-		player.facing = int(signf(dx))
-	await create_tween().tween_property(player, "global_position:x", door.global_position.x,
-			maxf(absf(dx) / 200.0, 0.1)).finished
-	await create_tween().tween_property(player.visual, "modulate:a", 0.0, 0.2).finished
-	var exit := get_node_or_null(corner_exit_door) as Prop
-	if exit:
-		await get_tree().create_timer(0.3).timeout
-		player.global_position = exit.global_position
-		player.velocity = Vector2.ZERO
-		player.camera.reset_smoothing()
-		exit.door_open = true
-		await get_tree().create_timer(0.3).timeout
-		player.facing = corner_exit_facing
-	await create_tween().tween_property(player.visual, "modulate:a", 1.0, 0.2).finished
-	if exit:
-		await create_tween().tween_property(player, "global_position:x",
-				exit.global_position.x + corner_exit_facing * 20.0, 0.2).finished
-		exit.door_open = false
+	# O zelador fica olhando um pouco e volta para dentro.
+	await get_tree().create_timer(2.5).timeout
+	_corner_janitor.visible = false
+	door.door_open = false
 
 
 ## Clarão + "BANG!" em cima do boneco.

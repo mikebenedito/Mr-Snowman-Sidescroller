@@ -241,6 +241,13 @@ func _physics_process(delta: float) -> void:
 	visual.set("holding_suitcase", _windup_timer >= 0.0)
 
 
+## Começa a perseguir agora (ex.: no fim de uma cena da fase).
+func start_chase() -> void:
+	process_mode = Node.PROCESS_MODE_INHERIT
+	visible = true
+	_start_chasing()
+
+
 func _start_chasing() -> void:
 	state = State.CHASING
 	_run_distance = 0.0
