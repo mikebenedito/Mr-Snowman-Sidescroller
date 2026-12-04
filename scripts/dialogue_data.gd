@@ -2,7 +2,7 @@ class_name DialogueData
 ## Todas as conversas do jogo. Cada conversa é uma lista de falas:
 ## [personagem, chave_do_texto]. O texto em inglês/português fica em
 ## localization/text.csv. O nome do personagem usa a chave "SPEAKER_<personagem>".
-## Personagens com retrato: MR_SNOWMAN, DOG, MAILMAN, AGENT_JONES, AGENT_BROWN, DRIVER, ATTENDANT.
+## Personagens com retrato: MR_SNOWMAN, DOG, MAILMAN, AGENT_JONES, AGENT_BROWN, DRIVER, ATTENDANT, JANITOR.
 
 const LINES := {
 	# --- Fase 1: A Rua ---
@@ -71,6 +71,9 @@ const LINES := {
 		["MR_SNOWMAN", "CORNER_4"],
 		["AGENT_JONES", "CORNER_5"],
 		["AGENT_BROWN", "CORNER_6"],
+	],
+	"corner_janitor": [
+		["JANITOR", "CORNER_JANITOR_1"],
 	],
 	"board": [
 		["MR_SNOWMAN", "BOARD_1"],

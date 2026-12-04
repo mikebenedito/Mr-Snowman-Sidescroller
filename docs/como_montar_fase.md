@@ -147,3 +147,11 @@ Os limites da câmera saem do tamanho do que você pintou. Enquanto monta, a op�
 ## Andar de baixo
 - Quem cair do mapa morre **300 px abaixo do bloco mais baixo pintado**. Ao pintar o andar de baixo, isso desce junto, sozinho.
 - Buraco no andar de cima que **leva** ao andar de baixo: não coloque zona de queda. Buraco que **mata**: coloque uma `kill_zone.tscn` embaixo dele (senão o boneco só cai no andar de baixo).
+
+## Cenário do aeroporto (fase 2)
+Arrastar da pasta `scenes/level_2/` para dentro da cena (ex.: na gaveta `Props` ou `NPCs`):
+- **Pessoas** (só cenário, o boneco passa por elas): `parts/person.tscn` (1), `parts/people_pair.tscn` (2), `parts/people_trio.tscn` (3). No Inspetor: `mode` = parados conversando ou andando de um lado para o outro (`walk_range`, `walk_speed`); `seed_value` troca as roupas; `count` 0 = sorteia 1 a 3.
+- **Zelador**: `parts/janitor.tscn`, passando o mop. O **balde** vem junto (filho `Bucket`) e é obstáculo: rápido o boneco derruba, devagar bloqueia. Para mexer o balde separado: botão direito no zelador > "Filhos Editáveis". `walk_range` > 0 faz ele andar devagar enquanto passa o mop. Balde sozinho: `obstacles/bucket.tscn`.
+- **Porta** (só cenário): `parts/door.tscn`. `door_style` = funcionários, banheiro ou vidro; `door_open` = aberta.
+- **Zelador com vassoura** (sem balde): `parts/janitor_broom.tscn`. `working` desligado = parado segurando a vassoura.
+- **Placa de chão molhado** (`obstacles/wet_floor_sign.tscn`) e **cone** (`obstacles/cone.tscn`): obstáculos que o boneco derruba se estiver rápido (devagar, bloqueiam).

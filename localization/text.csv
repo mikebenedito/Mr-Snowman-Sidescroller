@@ -66,6 +66,7 @@ MENU_LANGUAGE,Language: %s,Idioma: %s,Idioma: %s
 SCORE_ICE_CREAMS,Ice creams: %d/%d,Sorvetes: %d/%d,Helados: %d/%d
 SCORE_TOTAL,TOTAL,TOTAL,TOTAL
 SPEAKER_ATTENDANT,Info Desk,Atendente,Recepcionista
+SPEAKER_JANITOR,Janitor,Zelador,Conserje
 AIRPORT_1,"Excuse me! How do I get to the North Pole?","Com licença! Como eu chego no Polo Norte?","¡Disculpe! ¿Cómo llego al Polo Norte?"
 AIRPORT_2,"The North Pole? Uh... Gate 7, I think. All the way down.","Polo Norte? Hã... Portão 7, eu acho. Lá no fim.","¿El Polo Norte? Eh... Puerta 7, creo. Hasta el fondo."
 AGENTS_1,"Hey, you! The snowman!","Ei, você! O boneco de neve!","¡Oye, tú! ¡El muñeco de nieve!"
@@ -80,6 +81,7 @@ CORNER_3,"Sticks up, then!","Gravetos pra cima, então!","¡Pues palitos arriba!
 CORNER_4,"...I'm made of snow.","...Eu sou de neve.","...Soy de nieve."
 CORNER_5,"He's made of snow.","Ele é de neve.","Es de nieve."
 CORNER_6,"He's made of snow.","Ele é de neve.","Es de nieve."
+CORNER_JANITOR_1,"What's all this racket? People are trying to sleep in here!","Que barulheira é essa? Tem gente tentando dormir aqui dentro!","¿Qué es todo este escándalo? ¡Hay gente tratando de dormir aquí adentro!"
 BOARD_1,"A plane! North Pole, here I come!","Um avião! Polo Norte, me aguarde!","¡Un avión! ¡Polo Norte, allá voy!"
 AIRPORT_END_1,"Base, we need backup.","Central, precisamos de reforço.","Central, necesitamos refuerzos."
 AIRPORT_END_2,"The snowman boarded. Gate 8... flight to Cairo.","O boneco embarcou. Portão 8... voo para o Cairo.","El muñeco abordó. Puerta 8... vuelo a El Cairo."

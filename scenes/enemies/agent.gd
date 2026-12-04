@@ -45,6 +45,8 @@ const WINDUP_TIME: float = 0.3 ## Segundos com a mala em cima da cabeça antes d
 ## Boneco mais longe que isso na vertical (outra linha do zigue-zague): desiste e volta ao início.
 @export var give_up_height: float = 400.0
 @export var hidden_until_start: bool = false ## Fica invisível enquanto espera.
+## Ligado: nunca começa a perseguir sozinho; só aparece quando uma cena da fase chama `stand_still()`.
+@export var scripted_only: bool = false
 @export var jump_velocity: float = -360.0
 @export var gravity: float = 1000.0
 @export var pause_after_grab: float = 0.6 ## Segundos parado depois de agarrar o boneco.
@@ -246,6 +248,8 @@ func _start_chasing() -> void:
 
 
 func _should_start() -> bool:
+	if scripted_only:
+		return false
 	if start_area:
 		return start_area.overlaps_body(_player)
 	if start_marker:

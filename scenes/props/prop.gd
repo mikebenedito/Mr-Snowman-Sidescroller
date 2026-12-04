@@ -4,7 +4,8 @@ extends Node2D
 ## Elementos de cenário (só visuais, sem colisão): rua (fase 1) e aeroporto (fase 2). Desenho provisório até a Fase 6.
 ## Origem (0, 0) = no chão, no meio do objeto.
 
-enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP, AIRPORT_DOORS, INFO_DESK, GATE, SECURITY, JET_BRIDGE, PLANE, DEPARTURES_BOARD }
+enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP, AIRPORT_DOORS, INFO_DESK, GATE, SECURITY, JET_BRIDGE, PLANE, DEPARTURES_BOARD, DOOR }
+enum DoorStyle { STAFF, RESTROOM, GLASS }
 
 @export var kind: Kind = Kind.HOUSE:
 	set(value):
@@ -15,6 +16,16 @@ enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP, AIRPORT_DOORS, INFO_
 @export var ramp_size: Vector2 = Vector2(90, 45):
 	set(value):
 		ramp_size = value
+		queue_redraw()
+## Só para DOOR: porta de funcionários (cinza, placa amarela), banheiro (ícones) ou de vidro.
+@export var door_style: DoorStyle = DoorStyle.STAFF:
+	set(value):
+		door_style = value
+		queue_redraw()
+## Só para DOOR: aberta (vão escuro e a folha da porta encostada na parede).
+@export var door_open: bool = false:
+	set(value):
+		door_open = value
 		queue_redraw()
 
 
@@ -70,6 +81,8 @@ func _draw() -> void:
 			_draw_plane()
 		Kind.DEPARTURES_BOARD:
 			_draw_departures_board()
+		Kind.DOOR:
+			_draw_door()
 
 
 func _draw_house() -> void:
@@ -260,3 +273,48 @@ func _draw_departures_board() -> void:
 	# Luzinhas embaixo
 	for x in range(-58, 60, 8):
 		draw_rect(Rect2(x, -66, 2, 1), Color(1, 0.7, 0.3, 0.35))
+
+
+## Porta simples na parede (só visual). Estilo em `door_style`; sem texto (ícones), para não precisar traduzir.
+func _draw_door() -> void:
+	var frame := Color("4b5263")
+	draw_rect(Rect2(-14, -44, 28, 44), frame) # batente
+	match door_style:
+		DoorStyle.STAFF:
+			var metal := Color("8e9aaf")
+			draw_rect(Rect2(-12, -42, 24, 42), metal)
+			draw_rect(Rect2(-12, -42, 24, 1), metal.lightened(0.2))
+			draw_rect(Rect2(-12, -22, 24, 1), metal.darkened(0.15))
+			draw_rect(Rect2(-6, -36, 12, 8), Color("f1c40f")) # placa "só funcionários"
+			draw_rect(Rect2(-1, -35, 2, 4), Color("1e2430")) # "!"
+			draw_rect(Rect2(-1, -30, 2, 1), Color("1e2430"))
+			draw_rect(Rect2(6, -22, 4, 2), Color("d0d6e0")) # maçaneta (barra)
+		DoorStyle.RESTROOM:
+			var wood := Color("2e86ab")
+			draw_rect(Rect2(-12, -42, 24, 42), wood)
+			draw_rect(Rect2(-12, -42, 24, 1), wood.lightened(0.2))
+			draw_rect(Rect2(-9, -38, 18, 10), Color("ecf0f1")) # placa
+			# Homem (esquerda) e mulher (direita)
+			var icon := Color("1e2430")
+			draw_rect(Rect2(-6, -37, 2, 2), icon)
+			draw_rect(Rect2(-7, -35, 4, 4), icon)
+			draw_rect(Rect2(-7, -31, 1, 2), icon)
+			draw_rect(Rect2(-4, -31, 1, 2), icon)
+			draw_rect(Rect2(-1, -37, 1, 8), icon) # divisória
+			draw_rect(Rect2(3, -37, 2, 2), icon)
+			draw_rect(Rect2(3, -35, 2, 1), icon)
+			draw_rect(Rect2(2, -34, 4, 3), icon) # vestido
+			draw_rect(Rect2(3, -31, 1, 2), icon)
+			draw_rect(Rect2(4, -31, 1, 2), icon)
+			draw_rect(Rect2(7, -21, 2, 3), Color("d0d6e0")) # maçaneta
+		DoorStyle.GLASS:
+			draw_rect(Rect2(-12, -42, 24, 42), Color(0.66, 0.84, 0.94, 0.75))
+			draw_line(Vector2(-8, -38), Vector2(-2, -44 + 12), Color(1, 1, 1, 0.5), 1.0) # reflexo
+			draw_line(Vector2(-6, -30), Vector2(0, -36), Color(1, 1, 1, 0.35), 1.0)
+			draw_rect(Rect2(6, -26, 2, 10), Color("d0d6e0")) # puxador
+	if door_open:
+		# Vão escuro e a folha aberta (vista de lado, fina) encostada no batente da direita.
+		draw_rect(Rect2(-12, -42, 24, 42), Color("15181f"))
+		draw_rect(Rect2(-12, -42, 24, 3), Color("0c0e12"))
+		draw_rect(Rect2(10, -43, 5, 43), Color("8e9aaf") if door_style == DoorStyle.STAFF else (Color("2e86ab") if door_style == DoorStyle.RESTROOM else Color(0.66, 0.84, 0.94, 0.75)))
+	draw_rect(Rect2(-14, -1, 28, 1), frame.darkened(0.3)) # soleira

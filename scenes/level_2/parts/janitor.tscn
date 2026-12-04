@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/janitor.gd" id="1_janitor"]
+[ext_resource type="PackedScene" path="res://scenes/level_2/obstacles/bucket.tscn" id="2_bucket"]
+
+[node name="Janitor" type="Node2D"]
+z_index = -1
+script = ExtResource("1_janitor")
+
+[node name="Bucket" parent="." instance=ExtResource("2_bucket")]
+position = Vector2(-20, 0)

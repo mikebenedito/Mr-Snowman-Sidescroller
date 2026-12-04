@@ -5,7 +5,7 @@ extends StaticBody2D
 ## A colisão fica no CollisionShape2D/CollisionPolygon2D de cada cena.
 ## Origem (0, 0) = no chão, no meio do objeto.
 
-enum Kind { TRASH_CAN, MAILBOX, CAR, GRILL, SUITCASE, SUITCASE_PILE, SLEEPER, LUGGAGE_CART, CHAIRS }
+enum Kind { TRASH_CAN, MAILBOX, CAR, GRILL, SUITCASE, SUITCASE_PILE, SLEEPER, LUGGAGE_CART, CHAIRS, BUCKET, WET_FLOOR_SIGN, CONE }
 
 @export var kind: Kind = Kind.TRASH_CAN:
 	set(value):
@@ -28,7 +28,7 @@ enum Kind { TRASH_CAN, MAILBOX, CAR, GRILL, SUITCASE, SUITCASE_PILE, SLEEPER, LU
 		use_car_color = value
 		queue_redraw()
 
-## Lata de lixo, caixa de correio e mala podem ser atropeladas pelo boneco em alta velocidade.
+## Lata de lixo, caixa de correio, mala, balde, placa de chão molhado e cone podem ser atropelados pelo boneco em alta velocidade.
 @export var knockable: bool = true
 
 var _time: float = 0.0
@@ -55,7 +55,7 @@ func _connect_player() -> void:
 
 
 func can_be_knocked() -> bool:
-	return knockable and not _knocked and kind in [Kind.TRASH_CAN, Kind.MAILBOX, Kind.SUITCASE]
+	return knockable and not _knocked and kind in [Kind.TRASH_CAN, Kind.MAILBOX, Kind.SUITCASE, Kind.BUCKET, Kind.WET_FLOOR_SIGN, Kind.CONE]
 
 
 ## Derrubado pelo boneco: para de bloquear e sai voando girando para frente.
@@ -110,6 +110,12 @@ func _draw() -> void:
 			_draw_luggage_cart()
 		Kind.CHAIRS:
 			_draw_chairs()
+		Kind.BUCKET:
+			_draw_bucket()
+		Kind.WET_FLOOR_SIGN:
+			_draw_wet_floor_sign()
+		Kind.CONE:
+			_draw_cone()
 
 
 func _draw_trash_can() -> void:
@@ -309,3 +315,50 @@ func _draw_chairs() -> void:
 	draw_rect(Rect2(-32, -10, 64, 2), Color("8c979a"))
 	for x in [-28, 26]:
 		draw_rect(Rect2(x, -8, 2, 8), Color("8c979a"))
+
+
+## Balde do zelador (amarelo, com espremedor e água).
+func _draw_bucket() -> void:
+	var yellow := Color("f1c40f")
+	draw_rect(Rect2(-7, -12, 14, 12), yellow)
+	draw_rect(Rect2(-6, -11, 12, 1), yellow.lightened(0.25))
+	draw_rect(Rect2(-7, -4, 14, 1), yellow.darkened(0.2))
+	draw_rect(Rect2(-8, -13, 16, 2), yellow.darkened(0.1)) # borda
+	draw_rect(Rect2(-6, -13, 6, 1), Color(0.55, 0.8, 1.0, 0.9)) # água
+	draw_rect(Rect2(1, -18, 6, 6), Color("7f8c8d")) # espremedor
+	draw_rect(Rect2(2, -17, 4, 4), Color("95a5a6"))
+	draw_rect(Rect2(-6, 0, 2, 1), Color("2b2b2b")) # rodinhas
+	draw_rect(Rect2(4, 0, 2, 1), Color("2b2b2b"))
+	# Alça
+	draw_line(Vector2(-6, -13), Vector2(-3, -17), Color("5d6d7e"), 1.0)
+	draw_line(Vector2(-3, -17), Vector2(1, -17), Color("5d6d7e"), 1.0)
+
+
+## Placa de chão molhado (cavalete amarelo com o bonequinho escorregando; sem texto).
+func _draw_wet_floor_sign() -> void:
+	var yellow := Color("f1c40f")
+	var dark := Color("1e2430")
+	# Cavalete: duas pernas abertas
+	draw_colored_polygon(PackedVector2Array([Vector2(-8, 0), Vector2(-3, -22), Vector2(3, -22), Vector2(8, 0), Vector2(5, 0), Vector2(1, -18), Vector2(-1, -18), Vector2(-5, 0)]), yellow.darkened(0.15))
+	draw_colored_polygon(PackedVector2Array([Vector2(-7, 0), Vector2(-3, -21), Vector2(3, -21), Vector2(7, 0)]), yellow)
+	draw_rect(Rect2(-3, -23, 6, 2), yellow.darkened(0.25)) # topo / alça
+	# Triângulo de aviso
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -18), Vector2(-4, -12), Vector2(4, -12)]), dark)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -16.5), Vector2(-2.5, -13), Vector2(2.5, -13)]), yellow)
+	draw_rect(Rect2(-0.5, -16, 1, 2), dark)
+	# Bonequinho escorregando
+	draw_rect(Rect2(-1, -9, 2, 2), dark) # cabeça
+	draw_line(Vector2(0, -7), Vector2(1, -4), dark, 1.0) # corpo inclinado
+	draw_line(Vector2(1, -4), Vector2(4, -3), dark, 1.0) # perna no ar
+	draw_line(Vector2(1, -4), Vector2(-2, -2), dark, 1.0) # perna escorregando
+	draw_line(Vector2(0, -6), Vector2(-3, -7), dark, 1.0) # braço
+	draw_rect(Rect2(-4, -2, 8, 1), Color(0.55, 0.8, 1.0, 0.9)) # poça
+
+
+## Cone laranja de trânsito.
+func _draw_cone() -> void:
+	var orange := Color("e67e22")
+	draw_rect(Rect2(-7, -2, 14, 2), orange.darkened(0.3)) # base
+	draw_colored_polygon(PackedVector2Array([Vector2(-5, -2), Vector2(-1, -16), Vector2(1, -16), Vector2(5, -2)]), orange)
+	draw_colored_polygon(PackedVector2Array([Vector2(-3.6, -7), Vector2(-2.3, -11), Vector2(2.3, -11), Vector2(3.6, -7)]), Color("ecf0f1")) # faixa
+	draw_line(Vector2(-1, -15), Vector2(-4, -3), orange.lightened(0.25), 1.0) # brilho
