@@ -107,3 +107,9 @@ CROWD_8,"Ouch! My foot!","Ai! Meu pé!","¡Ay! ¡Mi pie!"
 CROWD_9,"Is it cold in here or is it just me?","Tá frio aqui ou é impressão minha?","¿Hace frío aquí o soy yo?"
 CROWD_10,"Only two counters open? Seriously?","Só dois guichês abertos? Sério?","¿Solo dos mostradores abiertos? ¿En serio?"
 RAT_SQUEAK,SQUEAK!,IIC IIC!,¡IIIC IIIC!
+BOARD_TITLE,DEPARTURES,PARTIDAS,SALIDAS
+BOARD_GATE,GATE,PORTÃO,PUERTA
+BOARD_CAIRO,CAIRO,CAIRO,EL CAIRO
+BOARD_NORTH_POLE,NORTH POLE,POLO NORTE,POLO NORTE
+BOARD_NOW,NOW,AGORA,AHORA
+BOARD_10MIN,10 MIN,10 MIN,10 MIN

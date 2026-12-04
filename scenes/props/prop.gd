@@ -4,7 +4,7 @@ extends Node2D
 ## Elementos de cenário (só visuais, sem colisão): rua (fase 1) e aeroporto (fase 2). Desenho provisório até a Fase 6.
 ## Origem (0, 0) = no chão, no meio do objeto.
 
-enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP, AIRPORT_DOORS, INFO_DESK, GATE, SECURITY, JET_BRIDGE, PLANE }
+enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP, AIRPORT_DOORS, INFO_DESK, GATE, SECURITY, JET_BRIDGE, PLANE, DEPARTURES_BOARD }
 
 @export var kind: Kind = Kind.HOUSE:
 	set(value):
@@ -23,6 +23,20 @@ enum Kind { HOUSE, PUDDLE, BUS, BUS_STOP, CONE, SIGN, RAMP, AIRPORT_DOORS, INFO_
 	set(value):
 		flip_h = value
 		queue_redraw()
+
+
+var _time: float = 0.0
+
+
+func _process(delta: float) -> void:
+	if kind == Kind.DEPARTURES_BOARD: # "AGORA" piscando
+		_time += delta
+		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw() # textos do painel de voos
 
 
 func _draw() -> void:
@@ -54,6 +68,8 @@ func _draw() -> void:
 			_draw_jet_bridge()
 		Kind.PLANE:
 			_draw_plane()
+		Kind.DEPARTURES_BOARD:
+			_draw_departures_board()
 
 
 func _draw_house() -> void:
@@ -208,3 +224,39 @@ func _draw_plane() -> void:
 	draw_circle(Vector2(21, -3), 3.0, Color("222222"))
 	draw_rect(Rect2(150, -12, 3, 12), Color("444b55"))
 	draw_circle(Vector2(151, -3), 3.0, Color("222222"))
+
+
+## Painel de partidas (horários dos voos). Origem no chão, no meio do poste. Textos traduzidos
+## (BOARD_*). O "AGORA" do Cairo pisca. Não espelha o texto com `flip_h`.
+func _draw_departures_board() -> void:
+	draw_set_transform(Vector2.ZERO)
+	var font: Font = ThemeDB.fallback_font
+	var amber := Color("ffb347")
+	var size: int = 7
+	# Poste e moldura
+	draw_rect(Rect2(-2, -62, 4, 62), Color("3a3f4b"))
+	draw_rect(Rect2(-12, -2, 24, 2), Color("3a3f4b"))
+	draw_rect(Rect2(-66, -110, 132, 50), Color("8c979a"))
+	draw_rect(Rect2(-64, -108, 128, 46), Color("10141c"))
+	# Título
+	draw_rect(Rect2(-64, -108, 128, 11), Color("2c3e50"))
+	draw_string(font, Vector2(-60, -100), tr("BOARD_TITLE"), HORIZONTAL_ALIGNMENT_LEFT, 80, size, Color.WHITE)
+	draw_string(font, Vector2(20, -100), tr("BOARD_GATE"), HORIZONTAL_ALIGNMENT_RIGHT, 40, size, Color.WHITE)
+	# Voos: destino, situação, portão.
+	var rows: Array = [
+		["BOARD_CAIRO", "BOARD_NOW", "8", true],
+		["BOARD_NORTH_POLE", "BOARD_10MIN", "7", false],
+	]
+	for i in rows.size():
+		var y: float = -86.0 + i * 12.0
+		var row: Array = rows[i]
+		draw_rect(Rect2(-62, y - 8, 124, 10), Color("1a2230") if i % 2 == 0 else Color("141a26"))
+		draw_string(font, Vector2(-60, y), tr(row[0]), HORIZONTAL_ALIGNMENT_LEFT, 62, size, amber)
+		var blink: bool = row[3] and fmod(_time, 0.8) > 0.4
+		var status_color: Color = Color("ff5a4a") if row[3] else Color("7bed9f")
+		if not blink:
+			draw_string(font, Vector2(2, y), tr(row[1]), HORIZONTAL_ALIGNMENT_LEFT, 44, size, status_color)
+		draw_string(font, Vector2(20, y), row[2], HORIZONTAL_ALIGNMENT_RIGHT, 40, size, amber)
+	# Luzinhas embaixo
+	for x in range(-58, 60, 8):
+		draw_rect(Rect2(x, -66, 2, 1), Color(1, 0.7, 0.3, 0.35))

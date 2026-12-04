@@ -145,8 +145,8 @@ var _on_surface: bool = false
 var _surface_speed: float = 0.0 ## Velocidade ao longo da superfície (sinal = sentido da tangente).
 var _surface_normal: Vector2 = Vector2.UP
 ## Escadas rolantes encostando no boneco (avisadas pela própria escada) e a que está sob os pés agora.
-var _escalators: Array[Escalator] = []
-var _escalator: Escalator = null
+var _escalators: Array[Conveyor] = []
+var _escalator: Conveyor = null
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var visual: Node2D = $Visual
@@ -305,12 +305,12 @@ func top_run_speed() -> float:
 
 
 ## Chamados pela escada rolante quando o boneco encosta / sai dela.
-func enter_escalator(escalator: Escalator) -> void:
+func enter_escalator(escalator: Conveyor) -> void:
 	if not _escalators.has(escalator):
 		_escalators.append(escalator)
 
 
-func exit_escalator(escalator: Escalator) -> void:
+func exit_escalator(escalator: Conveyor) -> void:
 	_escalators.erase(escalator)
 
 
@@ -546,8 +546,8 @@ func _process_loop(delta: float) -> void:
 
 
 ## A escada rolante em que o boneco está pisando (o chão tem a mesma inclinação dela), ou null.
-func _escalator_under_feet(on_floor: bool) -> Escalator:
-	return Escalator.under_feet(self, _escalators) if on_floor else null
+func _escalator_under_feet(on_floor: bool) -> Conveyor:
+	return Conveyor.under_feet(self, _escalators) if on_floor else null
 
 
 ## move_and_slide() + a escada rolante levando o boneco (parado = só a escada leva).

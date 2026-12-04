@@ -1,16 +1,17 @@
 @tool
 class_name Escalator
-extends StaticBody2D
-## Escada rolante (fase 2): rampa de 45° com chão próprio que leva o boneco junto.
+extends Conveyor
+## Escada rolante (fase 2): rampa de 45° com chão próprio que leva o boneco junto (base `Conveyor`).
 ## Em cima dela a ladeira NÃO puxa o boneco (não escorrega). Parado, ele vai junto com a escada;
 ## andando a favor, soma as velocidades; contra, perde velocidade. Para descer mais rápido, só pulando.
 ## A origem é o pé da escada (embaixo, no chão). Cada degrau = 16 px (igual ao grid dos tiles).
+## Leva de 1 a 3 pessoas (só desenho, não colidem com ninguém): sobem/descem no sentido da escada,
+## andam um pouquinho ao chegar no fim e ficam paradas. Voltam ao começo quando o boneco morre.
 
 enum Slope { RISES_RIGHT, RISES_LEFT }
 enum Direction { UP, DOWN }
 
 const STEP: float = 16.0
-const BODY_THICKNESS: float = 8.0   ## Espessura da colisão, embaixo da superfície.
 const PANEL_THICKNESS: float = 14.0 ## Espessura da lateral desenhada.
 const RAIL_HEIGHT: float = 18.0     ## Altura do corrimão acima dos degraus.
 
@@ -34,20 +35,34 @@ const RAIL_HEIGHT: float = 18.0     ## Altura do corrimão acima dos degraus.
 	set(value):
 		speed = value
 		queue_redraw()
+## Quantas pessoas usando a escada. -1 = sorteia de 1 a 3 (pelo nome do nó); 0 = ninguém.
+@export_range(-1, 3) var people: int = -1:
+	set(value):
+		people = value
+		_setup_riders()
+## Muda o sorteio das pessoas (roupas, posições, quanto andam no fim).
+@export var people_seed: int = 0:
+	set(value):
+		people_seed = value
+		_setup_riders()
 
-var _time: float = 0.0
-var _body_shape: CollisionPolygon2D
-var _detector: Area2D
-var _detector_shape: CollisionPolygon2D
+## Pessoas: {look, start, d (px andados na rampa), walked, walk_max}.
+var _riders: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	collision_layer = 1
-	collision_mask = 0
-	_rebuild()
-	if not Engine.is_editor_hint():
-		_detector.body_entered.connect(_on_body_entered)
-		_detector.body_exited.connect(_on_body_exited)
+	super()
+	_setup_riders()
+	if Engine.is_editor_hint():
+		renamed.connect(_setup_riders)
+	else:
+		_connect_player.call_deferred()
+
+
+func _connect_player() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player:
+		player.died.connect(_reset_riders)
 
 
 ## 1 = o topo fica à direita, -1 = à esquerda.
@@ -66,37 +81,6 @@ func carry_velocity() -> Vector2:
 	return up_dir * speed * (1.0 if direction == Direction.UP else -1.0)
 
 
-## Das escadas encostando em `body`, a que está sob os pés (chão com a mesma inclinação dela), ou null.
-## Usado pelo Player e pelos perseguidores (Dog/Agent).
-static func under_feet(body: CharacterBody2D, escalators: Array[Escalator]) -> Escalator:
-	if escalators.is_empty() or not body.is_on_floor():
-		return null
-	var n: Vector2 = body.get_floor_normal()
-	for escalator in escalators:
-		if is_instance_valid(escalator) and n.dot(escalator.surface_normal()) > 0.97:
-			return escalator
-	return null
-
-
-## Leva `body` junto com a escada por um quadro (chamar depois do move_and_slide()).
-## É um movimento separado da velocidade do corpo: parado = só a escada leva;
-## a favor = soma; contra = perde. Somar na `velocity` deixava resíduo e o corpo disparava.
-func carry(body: CharacterBody2D, delta: float) -> void:
-	body.move_and_collide(carry_velocity() * delta)
-	body.apply_floor_snap()
-
-
-## `false`: a escada vira só desenho (dá para atravessar) e não leva mais ninguém. Usado em eventos.
-func set_solid(on: bool) -> void:
-	collision_layer = 1 if on else 0
-	if _detector == null:
-		return
-	if not on:
-		for body in _detector.get_overlapping_bodies():
-			_on_body_exited(body)
-	_detector.set_deferred("monitoring", on)
-
-
 func _length() -> float:
 	return steps * STEP
 
@@ -108,15 +92,7 @@ func _top() -> Vector2:
 func _rebuild() -> void:
 	if not is_inside_tree():
 		return
-	if _body_shape == null:
-		_body_shape = CollisionPolygon2D.new()
-		add_child(_body_shape)
-		_detector = Area2D.new()
-		_detector.collision_layer = 0
-		_detector.collision_mask = 2 | 4 # Player + inimigos (agentes também são levados)
-		_detector_shape = CollisionPolygon2D.new()
-		_detector.add_child(_detector_shape)
-		add_child(_detector)
+	_make_shapes()
 	var top: Vector2 = _top()
 	var down := Vector2(0, BODY_THICKNESS)
 	_body_shape.polygon = PackedVector2Array([Vector2.ZERO, top, top + down, down])
@@ -127,19 +103,75 @@ func _rebuild() -> void:
 	queue_redraw()
 
 
-func _on_body_entered(body: Node2D) -> void:
-	if body.has_method("enter_escalator"): # Player e perseguidores (Dog/Agent)
-		body.enter_escalator(self)
-
-
-func _on_body_exited(body: Node2D) -> void:
-	if body.has_method("exit_escalator"):
-		body.exit_escalator(self)
-
-
 func _process(delta: float) -> void:
 	_time += delta
+	if not Engine.is_editor_hint():
+		_move_riders(delta)
 	queue_redraw()
+
+
+# --- Pessoas na escada (só desenho) ---
+
+const RIDER_WALK_SPEED: float = 40.0
+
+
+func _setup_riders() -> void:
+	_riders.clear()
+	if not is_inside_tree():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(String(name)) + people_seed * 7919
+	var count: int = people if people >= 0 else rng.randi_range(1, 3)
+	var ramp: float = _length() * sqrt(2.0)
+	# Espalhadas pela escada, com espaço entre elas.
+	var slot: float = ramp / float(maxi(count, 1))
+	for i in count:
+		var start: float = slot * i + rng.randf_range(0.1, 0.6) * slot
+		_riders.append({
+			"look": AirportPerson.random_look(rng),
+			"start": start,
+			"d": start,
+			"walked": 0.0,
+			"walk_max": rng.randf_range(14.0, 40.0) + i * 14.0,
+		})
+	queue_redraw()
+
+
+func _reset_riders() -> void:
+	for r in _riders:
+		r.d = r.start
+		r.walked = 0.0
+
+
+## Na rampa: anda com a escada (parado nos degraus). No fim: anda um pouco e para.
+func _move_riders(delta: float) -> void:
+	var ramp: float = _length() * sqrt(2.0)
+	for r in _riders:
+		if r.d < ramp:
+			r.d = minf(r.d + speed * delta, ramp)
+		elif r.walked < r.walk_max:
+			r.walked = minf(r.walked + RIDER_WALK_SPEED * delta, r.walk_max)
+
+
+## Onde estão os pés da pessoa e para que lado ela vai. `d` conta a partir de onde ela entrou.
+func _rider_feet(r: Dictionary) -> Vector2:
+	var ramp: float = _length() * sqrt(2.0)
+	var t: float = clampf(r.d / ramp, 0.0, 1.0)
+	if direction == Direction.DOWN:
+		t = 1.0 - t
+	return _top() * t + Vector2(_rider_dir() * r.walked, 0.0)
+
+
+## Lado para onde a pessoa sai da escada (1 = direita).
+func _rider_dir() -> int:
+	return int(side()) if direction == Direction.UP else -int(side())
+
+
+func _draw_riders() -> void:
+	var ramp: float = _length() * sqrt(2.0)
+	for r in _riders:
+		var walking: bool = r.d >= ramp and r.walked < r.walk_max
+		AirportPerson.draw(self, _rider_feet(r).round(), r.look, _time, 1.0 if walking else 0.0, _rider_dir())
 
 
 func _draw() -> void:
@@ -160,6 +192,8 @@ func _draw() -> void:
 		var p := Vector2(s * x, -x)
 		draw_line(p + Vector2(0, -1), p + Vector2(0, 4), Color("2f3540"), 1.0)
 		x += gap
+	# Pessoas (atrás do corrimão).
+	_draw_riders()
 	# Corrimão (borracha preta) e as duas pontas arredondadas.
 	var rail := Vector2(0, -RAIL_HEIGHT)
 	draw_line(rail, top + rail, Color("1d1f24"), 3.0)

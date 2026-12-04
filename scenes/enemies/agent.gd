@@ -250,7 +250,7 @@ func _chase(delta: float) -> void:
 		ledge_check.position.x = absf(ledge_check.position.x) * facing
 		wall_check.force_raycast_update()
 		ledge_check.force_raycast_update()
-		var wall: bool = wall_check.is_colliding() and not wall_check.get_collider() is Escalator
+		var wall: bool = wall_check.is_colliding() and not wall_check.get_collider() is Conveyor
 		if wall or not ledge_check.is_colliding():
 			velocity.y = jump_velocity
 

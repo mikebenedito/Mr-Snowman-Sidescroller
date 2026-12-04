@@ -9,6 +9,8 @@ extends Chaser
 ## - Se cair num buraco, reaparece atrás do Mr Snowman e continua perseguindo.
 ## - Se o Mr Snowman morrer, o cachorro volta para onde começou e espera de novo.
 ## - Multidão e escada rolante: regras comuns em `Chaser` (base também do Agent).
+## - Com `chase_area` (ex.: o duto do rato), só persegue com o boneco DENTRO da área; ele saiu,
+##   o bicho volta para o lugar dele e espera (os marcadores de início/fim não valem).
 
 enum State { WAITING, CHASING, STOPPED }
 
@@ -40,6 +42,11 @@ enum State { WAITING, CHASING, STOPPED }
 @export var climb_jump_reach: float = 110.0
 ## Folga em cima da plataforma no pulo (px acima dela no ponto mais alto).
 @export var climb_jump_clearance: float = 24.0
+@export_group("")
+
+@export_group("Território")
+## Área (Area2D, máscara do Player) onde o bicho mora. Vazio = persegue normal (marcadores).
+@export var chase_area: Area2D
 @export_group("")
 
 var state: State = State.WAITING
@@ -132,6 +139,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _should_start() -> bool:
+	if chase_area:
+		return _player_in_area()
 	if start_marker:
 		# Só vale com o boneco na mesma linha do marcador. Sem isso, ao renascer num checkpoint
 		# de outra linha que fica depois do marcador no x, o cachorro disparava e caía nessa linha.
@@ -158,9 +167,21 @@ func _chase(delta: float) -> void:
 	if _climb_jumping:
 		return
 
+	# Território: o boneco saiu da área, volta para casa e espera.
+	var target_x: float = _player.global_position.x
+	if chase_area and not _player_in_area():
+		if absf(global_position.y - _start_position.y) > 24.0 and is_on_floor():
+			reset() # caiu para outro andar: não dá para voltar andando
+			return
+		target_x = _start_position.x
+		if absf(target_x - global_position.x) <= 4.0 and is_on_floor():
+			state = State.WAITING
+			_start_timer = -1.0
+			velocity.x = 0.0
+			return
+
 	# Subindo atrás do boneco: vai para a próxima "pegada" mais alta e pula até ela.
 	var climb_target: Variant = _next_climb_target()
-	var target_x: float = _player.global_position.x
 	if climb_target != null:
 		target_x = (climb_target as Vector2).x
 		if is_on_floor() and absf(target_x - global_position.x) <= climb_jump_reach:
@@ -181,9 +202,13 @@ func _chase(delta: float) -> void:
 		wall_check.force_raycast_update()
 		ledge_check.force_raycast_update()
 		# O pé da escada rolante também não é parede: entra nela andando.
-		var wall: bool = wall_check.is_colliding() and not wall_check.get_collider() is Escalator
+		var wall: bool = wall_check.is_colliding() and not wall_check.get_collider() is Conveyor
 		if wall or not ledge_check.is_colliding():
 			velocity.y = jump_velocity
+
+
+func _player_in_area() -> bool:
+	return chase_area.overlaps_body(_player)
 
 
 func _chase_direction() -> float:

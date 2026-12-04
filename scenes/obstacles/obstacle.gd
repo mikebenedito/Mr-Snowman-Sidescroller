@@ -203,40 +203,40 @@ func _look_rng() -> RandomNumberGenerator:
 static func _pick(rng: RandomNumberGenerator, list: Array[Color]) -> Color:
 	return list[rng.randi() % list.size()]
 
-
+## Estática: a esteira de malas (`BaggageBelt`) também usa, passando `ci` = quem desenha.
+static func draw_bag(ci: CanvasItem, r: Rect2, color: Color, rng: RandomNumberGenerator) -> void:
 ## Uma mala no retângulo `r`: cor + estilo sorteados (lisa, rígida com frisos, cinta, adesivos, faixa).
-func _draw_bag(r: Rect2, color: Color, rng: RandomNumberGenerator) -> void:
-	draw_rect(r, color)
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), color.lightened(0.25))
-	draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), color.darkened(0.3))
+	ci.draw_rect(r, color)
+	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), color.lightened(0.25))
+	ci.draw_rect(Rect2(r.position.x, r.end.y - 1, r.size.x, 1), color.darkened(0.3))
 	var style: int = rng.randi() % 5
 	match style:
 		1: # rígida: frisos verticais
 			var x: float = r.position.x + 3.0
 			while x < r.end.x - 2.0:
-				draw_rect(Rect2(x, r.position.y + 2, 1, r.size.y - 3), color.darkened(0.2))
+				ci.draw_rect(Rect2(x, r.position.y + 2, 1, r.size.y - 3), color.darkened(0.2))
 				x += 4.0
 		2: # cinta atravessada
 			var strap: Color = _pick(rng, LUGGAGE_COLORS)
-			draw_rect(Rect2(r.position.x, r.position.y + r.size.y * 0.45, r.size.x, 2), strap)
-			draw_rect(Rect2(r.get_center().x - 1, r.position.y + r.size.y * 0.45 - 1, 3, 4), Color("d0d0d0"))
+			ci.draw_rect(Rect2(r.position.x, r.position.y + r.size.y * 0.45, r.size.x, 2), strap)
+			ci.draw_rect(Rect2(r.get_center().x - 1, r.position.y + r.size.y * 0.45 - 1, 3, 4), Color("d0d0d0"))
 		3: # adesivos de viagem
 			for i in 2:
 				var s := Vector2(3, 3)
 				var p := Vector2(rng.randf_range(r.position.x + 1, r.end.x - 4), rng.randf_range(r.position.y + 2, r.end.y - 4))
-				draw_rect(Rect2(p.round(), s), _pick(rng, STICKER_COLORS))
+				ci.draw_rect(Rect2(p.round(), s), _pick(rng, STICKER_COLORS))
 		4: # faixa larga de outra cor
-			draw_rect(Rect2(r.position.x, r.position.y + r.size.y * 0.3, r.size.x, r.size.y * 0.25), color.lightened(0.35))
+			ci.draw_rect(Rect2(r.position.x, r.position.y + r.size.y * 0.3, r.size.x, r.size.y * 0.25), color.lightened(0.35))
 		_: # lisa com zíper
-			draw_rect(Rect2(r.get_center().x - 1, r.position.y + 2, 2, r.size.y - 3), color.darkened(0.25))
+			ci.draw_rect(Rect2(r.get_center().x - 1, r.position.y + 2, 2, r.size.y - 3), color.darkened(0.25))
 	if rng.randf() < 0.4: # etiqueta pendurada
-		draw_rect(Rect2(r.end.x - 1, r.position.y + 2, 2, 3), Color("fdf6e3"))
+		ci.draw_rect(Rect2(r.end.x - 1, r.position.y + 2, 2, 3), Color("fdf6e3"))
 
 
 func _draw_suitcase() -> void:
 	var rng := _look_rng()
 	var color: Color = car_color if use_car_color else _pick(rng, LUGGAGE_COLORS)
-	_draw_bag(Rect2(-8, -14, 16, 13), color, rng)
+	draw_bag(self, Rect2(-8, -14, 16, 13), color, rng)
 	draw_rect(Rect2(-3, -17, 6, 3), DARK) # alça
 	draw_rect(Rect2(-2, -16, 4, 1), color)
 	draw_rect(Rect2(-6, -1, 2, 1), DARK) # rodinhas
@@ -247,7 +247,7 @@ func _draw_suitcase_pile() -> void:
 	var rng := _look_rng()
 	var rows := [Rect2(-11, -10, 22, 10), Rect2(-9, -19, 17, 9), Rect2(-10, -27, 19, 8), Rect2(-6, -34, 12, 7)]
 	for i in rows.size():
-		_draw_bag(rows[i], _pick(rng, LUGGAGE_COLORS), rng)
+		draw_bag(self, rows[i], _pick(rng, LUGGAGE_COLORS), rng)
 
 
 func _draw_sleeper() -> void:
@@ -262,7 +262,7 @@ func _draw_sleeper() -> void:
 	match pillow:
 		0: draw_rect(Rect2(-15, -6, 6, 6), _pick(rng, LUGGAGE_COLORS).darkened(0.2))
 		1: draw_rect(Rect2(-15, -5, 7, 4), _pick(rng, CLOTH_COLORS).lightened(0.2))
-		_: _draw_bag(Rect2(-16, -7, 8, 7), _pick(rng, LUGGAGE_COLORS), rng)
+		_: draw_bag(self, Rect2(-16, -7, 8, 7), _pick(rng, LUGGAGE_COLORS), rng)
 	draw_rect(Rect2(-11, -10, 6, 5), skin) # cabeça
 	draw_rect(Rect2(-11, -11, 6, 2), hair)
 	draw_rect(Rect2(-5, -8, 12, 7), shirt) # corpo
@@ -294,10 +294,10 @@ func _draw_luggage_cart() -> void:
 	draw_rect(Rect2(-22, -6, 44, 2), metal) # base
 	draw_rect(Rect2(20, -26, 2, 22), metal) # alça
 	draw_rect(Rect2(18, -27, 6, 2), metal)
-	_draw_bag(Rect2(-20, -16, 16, 10), _pick(rng, LUGGAGE_COLORS), rng) # malas em cima
-	_draw_bag(Rect2(-3, -18, 20, 12), _pick(rng, LUGGAGE_COLORS), rng)
+	draw_bag(self, Rect2(-20, -16, 16, 10), _pick(rng, LUGGAGE_COLORS), rng) # malas em cima
+	draw_bag(self, Rect2(-3, -18, 20, 12), _pick(rng, LUGGAGE_COLORS), rng)
 	if rng.randf() < 0.5:
-		_draw_bag(Rect2(-17, -22, 10, 6), _pick(rng, LUGGAGE_COLORS), rng) # bolsinha em cima
+		draw_bag(self, Rect2(-17, -22, 10, 6), _pick(rng, LUGGAGE_COLORS), rng) # bolsinha em cima
 	for x in [-16, 14]:
 		draw_circle(Vector2(x, -2), 2.5, Color("222222"))
 func _draw_chairs() -> void:

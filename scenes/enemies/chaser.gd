@@ -9,7 +9,7 @@ extends CharacterBody2D
 @export var death_y: float = 1200.0 ## Se cair abaixo disso (buraco), chama fell_in_hole().
 
 ## Escadas rolantes encostando (avisadas pela própria escada).
-var _escalators: Array[Escalator] = []
+var _escalators: Array[Conveyor] = []
 ## Multidão: velocidade máxima no meio do povo. Vale enquanto `_crowd_frames` > 0
 ## (a multidão renova a cada quadro; assim não depende de quem roda primeiro).
 var _crowd_limit: float = 0.0
@@ -17,18 +17,18 @@ var _crowd_frames: int = 0
 
 
 ## Chamados pela escada rolante quando encosta / sai dela.
-func enter_escalator(escalator: Escalator) -> void:
+func enter_escalator(escalator: Conveyor) -> void:
 	if not _escalators.has(escalator):
 		_escalators.append(escalator)
 
 
-func exit_escalator(escalator: Escalator) -> void:
+func exit_escalator(escalator: Conveyor) -> void:
 	_escalators.erase(escalator)
 
 
 ## A escada rolante sob os pés agora, ou null.
-func escalator_under_feet() -> Escalator:
-	return Escalator.under_feet(self, _escalators)
+func escalator_under_feet() -> Conveyor:
+	return Conveyor.under_feet(self, _escalators)
 
 
 ## Multidão: chamado a cada quadro enquanto está no meio do povo.
@@ -48,7 +48,7 @@ func move_chaser(delta: float, jumping: bool) -> void:
 	if _crowd_frames > 0:
 		_crowd_frames -= 1
 		velocity.x = clampf(velocity.x, -_crowd_limit, _crowd_limit)
-	var escalator: Escalator = escalator_under_feet()
+	var escalator: Conveyor = escalator_under_feet()
 	move_and_slide()
 	if escalator and not jumping:
 		escalator.carry(self, delta)

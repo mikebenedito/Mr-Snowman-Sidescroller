@@ -134,52 +134,6 @@ func _draw() -> void:
 	for i in count:
 		var x: float = -width / 2.0 + 4.0 + (width - 8.0) * i / maxf(count - 1, 1)
 		x += round(rng.randf_range(-1.5, 1.5))
-		_draw_person(x, rng)
+		AirportPerson.draw(self, Vector2(x, 0), AirportPerson.random_look(rng), _time)
 
 
-## Uma pessoa em pé (andando no lugar), com roupa, cabelo e acessório sorteados.
-func _draw_person(x: float, rng: RandomNumberGenerator) -> void:
-	var shirt: Color = Obstacle.CLOTH_COLORS[rng.randi() % Obstacle.CLOTH_COLORS.size()]
-	var pants: Color = Obstacle.PANTS_COLORS[rng.randi() % Obstacle.PANTS_COLORS.size()]
-	var skin: Color = Obstacle.SKIN_TONES[rng.randi() % Obstacle.SKIN_TONES.size()]
-	var hair: Color = Obstacle.HAIR_COLORS[rng.randi() % Obstacle.HAIR_COLORS.size()]
-	var hair_style: int = rng.randi() % 4 # 0 curto, 1 comprido, 2 careca, 3 boné
-	var extra: int = rng.randi() % 6 # 0-1 nada, 2 mala de mão, 3 mochila, 4 celular, 5 criança
-	var tall: float = rng.randf_range(0.0, 4.0)
-	if extra == 5:
-		tall = -6.0 # criança: mais baixinha
-	var phase: float = rng.randf() * TAU
-	var step: float = round(sin(_time * 8.0 + phase) * 1.0)
-	var bob: float = round(absf(sin(_time * 4.0 + phase)))
-	var top: float = -26.0 - tall + bob
-	var leg_top: float = -9.0 if extra != 5 else -6.0
-	# Pernas
-	draw_rect(Rect2(x - 3 + step, leg_top, 2, -leg_top), pants)
-	draw_rect(Rect2(x + 1 - step, leg_top, 2, -leg_top), pants)
-	# Corpo
-	if extra == 3: # mochila (atrás)
-		draw_rect(Rect2(x - 6, top + 8, 3, 7), Obstacle.LUGGAGE_COLORS[rng.randi() % Obstacle.LUGGAGE_COLORS.size()])
-	draw_rect(Rect2(x - 4, top + 7, 8, leg_top - top - 7), shirt)
-	draw_rect(Rect2(x - 4, top + 7, 8, 1), shirt.lightened(0.2))
-	# Cabeça e cabelo
-	draw_rect(Rect2(x - 3, top, 6, 7), skin)
-	match hair_style:
-		0:
-			draw_rect(Rect2(x - 3, top - 1, 6, 2), hair)
-		1:
-			draw_rect(Rect2(x - 3, top - 1, 6, 2), hair)
-			draw_rect(Rect2(x - 4, top, 2, 8), hair)
-			draw_rect(Rect2(x + 2, top, 2, 8), hair)
-		3:
-			var cap: Color = Obstacle.CLOTH_COLORS[rng.randi() % Obstacle.CLOTH_COLORS.size()]
-			draw_rect(Rect2(x - 3, top - 2, 6, 3), cap)
-			draw_rect(Rect2(x + 2, top, 3, 1), cap)
-	# Acessórios
-	match extra:
-		2: # mala de mão
-			var bag: Color = Obstacle.LUGGAGE_COLORS[rng.randi() % Obstacle.LUGGAGE_COLORS.size()]
-			draw_rect(Rect2(x + 4, -12, 5, 7), bag)
-			draw_rect(Rect2(x + 6, -14, 1, 2), Color("2b2b2b"))
-		4: # celular na mão (brilho da tela)
-			draw_rect(Rect2(x + 1, top + 9, 2, 3), Color("1e2430"))
-			draw_rect(Rect2(x + 1, top + 9, 2, 1), Color("74b9ff"))
