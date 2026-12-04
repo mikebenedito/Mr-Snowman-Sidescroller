@@ -30,6 +30,15 @@ const WINDUP_TIME: float = 0.3 ## Segundos com a mala em cima da cabeça antes d
 @export var start_marker: Node2D
 ## O agente não passa deste ponto (posição x): para ali gritando.
 @export var stop_marker: Node2D
+## Trigger de início (Area2D): o agente começa a correr quando o boneco entra nela.
+## Tem prioridade sobre o `start_marker` (que só olha o x e confunde no zigue-zague).
+@export var start_area: Area2D
+## Trigger de fim (Area2D): quando o boneco entra nela, o agente some (fim do trecho dele).
+## Se o boneco morrer, volta para o começo esperando de novo.
+@export var end_area: Area2D
+## Some quando o boneco pega um checkpoint novo depois que este agente começou a correr
+## (ex.: o próximo checkpoint depois do duto do rato). Volta ao início se o boneco morrer.
+@export var vanish_at_checkpoint: bool = false
 @export var start_delay: float = 0.5 ## Segundos depois de o boneco passar até o agente começar a correr.
 ## Só conta como "passou" se o boneco estiver até essa distância na vertical.
 @export var notice_height: float = 150.0
@@ -41,7 +50,19 @@ const WINDUP_TIME: float = 0.3 ## Segundos com a mala em cima da cabeça antes d
 @export var pause_after_grab: float = 0.6 ## Segundos parado depois de agarrar o boneco.
 @export var respawn_distance: float = 280.0 ## Caiu num buraco: reaparece a essa distância atrás do boneco.
 @export var respawn_delay: float = 1.2 ## Segundos parado depois de reaparecer.
+@export_group("Caminho")
+## Ligado: com o boneco em outro andar, o agente segue as pegadas dele (sobe/desce as mesmas
+## escadas) em vez de ficar correndo embaixo/em cima dele.
+@export var follow_path: bool = false
+## Área de patrulha (Area2D com um CollisionShape2D retangular). Depois que o agente entra nela,
+## não sai mais: persegue o boneco só até as bordas dela e, com o boneco fora (ex.: no duto
+## em cima), fica andando lá dentro embaixo dele. Volta ao normal quando o boneco morre.
+@export var patrol_area: Area2D
 @export_group("")
+
+const SAME_FLOOR_HEIGHT: float = 48.0 ## Diferença de altura até onde conta como "mesmo andar".
+const TRAIL_STEP: float = 16.0 ## Distância entre as pegadas guardadas.
+const DIRECT_CHASE_DISTANCE: float = 96.0 ## Com `follow_path`, só corre direto para o boneco quando está perto assim (x).
 
 var state: State = State.WAITING
 var facing: int = 1
@@ -56,6 +77,10 @@ var _windup_timer: float = -1.0 ## >= 0: segurando a mala para jogar.
 var _player: Player
 var _give_up_x: float = 0.0 ## Onde para de vez (evento give_up).
 var _give_up_arrived: bool = false
+var _trail: PackedVector2Array = [] ## Pegadas do boneco (no chão) desde que a perseguição começou.
+var _trail_index: int = -1 ## Pegada para onde está indo (-1 = não está seguindo pegadas).
+var _patrol_rect: Rect2 ## Retângulo da `patrol_area` (global).
+var _in_patrol: bool = false ## Já entrou na `patrol_area` (não sai mais).
 
 @onready var visual: Node2D = $Visual
 @onready var grab: Hazard = $Bite
@@ -72,18 +97,24 @@ func _ready() -> void:
 	visual.set("kind", Npc.Kind.AGENT_BROWN if who == 1 else Npc.Kind.AGENT_JONES)
 	grab.hit.connect(_on_grab_hit)
 	_find_player.call_deferred()
+	if patrol_area:
+		_patrol_rect = _area_rect(patrol_area)
 
 
 func _find_player() -> void:
 	_player = get_tree().get_first_node_in_group("player") as Player
 	if _player:
 		_player.died.connect(_on_player_died)
+		_player.checkpoint_reached.connect(_on_checkpoint_reached)
+	if end_area:
+		end_area.body_entered.connect(_on_end_area_entered)
 
 
 ## Volta para o começo, esperando de novo.
 func reset() -> void:
 	if state == State.GIVING_UP:
 		return # desistiu: só volta com come_back()
+	process_mode = Node.PROCESS_MODE_INHERIT # pode ter sumido no `end_area`
 	global_position = _start_position
 	velocity = Vector2.ZERO
 	state = State.WAITING
@@ -95,6 +126,9 @@ func reset() -> void:
 	visible = true
 	shout_label.visible = false
 	facing = int(_chase_direction())
+	_trail.clear()
+	_trail_index = -1
+	_in_patrol = false
 
 
 ## Para na hora, olhando para o boneco (usado nas cenas).
@@ -188,6 +222,8 @@ func _physics_process(delta: float) -> void:
 			_update_giving_up(delta)
 
 	_update_throw(delta)
+	if follow_path and (state == State.CHASING or state == State.RESTING):
+		_record_trail()
 
 	# Multidão, escada rolante e buraco (Chaser). Pulo = y perto do `jump_velocity`.
 	move_chaser(delta, velocity.y <= jump_velocity * 0.8)
@@ -210,6 +246,8 @@ func _start_chasing() -> void:
 
 
 func _should_start() -> bool:
+	if start_area:
+		return start_area.overlaps_body(_player)
 	if start_marker:
 		if absf(_player.global_position.y - start_marker.global_position.y) > notice_height:
 			return false
@@ -229,7 +267,7 @@ func _chase(delta: float) -> void:
 		_stop_at_marker()
 		return
 
-	var dx: float = _player.global_position.x - global_position.x
+	var dx: float = _chase_target_x() - global_position.x
 	var dir: int = int(signf(dx)) if absf(dx) > 4.0 else 0
 	if dir != 0:
 		facing = dir
@@ -245,12 +283,17 @@ func _chase(delta: float) -> void:
 		return
 
 	# Pula obstáculos e buracos. Em cima da escada rolante não pula (a rampa não é parede nem buraco).
-	if is_on_floor() and dir != 0 and escalator_under_feet() == null:
+	if _trail_jump_here():
+		velocity.y = jump_velocity
+	elif is_on_floor() and dir != 0 and escalator_under_feet() == null:
 		wall_check.target_position.x = absf(wall_check.target_position.x) * facing
 		ledge_check.position.x = absf(ledge_check.position.x) * facing
 		wall_check.force_raycast_update()
 		ledge_check.force_raycast_update()
-		var wall: bool = wall_check.is_colliding() and not wall_check.get_collider() is Conveyor
+		# A escada rolante não é parede; a esteira de malas é um degrau baixo que o raio não vê
+		# (`_blocked_ahead`): pula.
+		var wall: bool = (wall_check.is_colliding() and not wall_check.get_collider() is Escalator) \
+				or _blocked_ahead()
 		if wall or not ledge_check.is_colliding():
 			velocity.y = jump_velocity
 
@@ -369,3 +412,106 @@ func _find_ground(x: float) -> Variant:
 	if hit.is_empty():
 		return null
 	return hit.position
+
+
+## Para onde o agente corre (x): o boneco, as pegadas dele (outro andar) ou só até a borda da patrulha.
+func _chase_target_x() -> float:
+	var target_x: float = _player.global_position.x
+	if patrol_area:
+		if not _in_patrol and is_on_floor() and _patrol_rect.grow(8.0).has_point(global_position):
+			_in_patrol = true
+		if _in_patrol:
+			_trail_index = -1
+			return clampf(target_x, _patrol_rect.position.x, _patrol_rect.end.x)
+	var near: bool = absf(_player.global_position.y - global_position.y) <= SAME_FLOOR_HEIGHT \
+			and absf(_player.global_position.x - global_position.x) <= DIRECT_CHASE_DISTANCE
+	if follow_path and not near:
+		var step: Vector2 = _next_trail_point()
+		if not is_nan(step.x):
+			return step.x
+	_trail_index = -1
+	return target_x
+
+
+## Guarda onde o boneco pisou (só no chão), a cada TRAIL_STEP px.
+func _record_trail() -> void:
+	if not _player.is_on_floor():
+		return
+	var p: Vector2 = _player.global_position
+	if _trail.is_empty() or _trail[_trail.size() - 1].distance_to(p) >= TRAIL_STEP:
+		_trail.append(p)
+
+
+## Próxima pegada a seguir. Começando, pega a mais perto do agente (altura pesa mais, para não
+## escolher uma pegada do andar de cima); chegando perto de uma, passa para a seguinte.
+func _next_trail_point() -> Vector2:
+	if _trail.is_empty():
+		return Vector2(NAN, NAN)
+	var pos: Vector2 = global_position
+	if _trail_index < 0:
+		var best: float = INF
+		for i in _trail.size():
+			var score: float = absf(_trail[i].x - pos.x) + absf(_trail[i].y - pos.y) * 4.0
+			if score < best:
+				best = score
+				_trail_index = i
+	while _trail_index < _trail.size() - 1 \
+			and absf(_trail[_trail_index].x - pos.x) < 12.0 \
+			and absf(_trail[_trail_index].y - pos.y) < SAME_FLOOR_HEIGHT:
+		_trail_index += 1
+	return _trail[_trail_index]
+
+
+## Retângulo global do primeiro CollisionShape2D retangular da área.
+static func _area_rect(area: Area2D) -> Rect2:
+	for child in area.get_children():
+		var shape_node := child as CollisionShape2D
+		if shape_node and shape_node.shape is RectangleShape2D:
+			var size: Vector2 = (shape_node.shape as RectangleShape2D).size * shape_node.global_scale.abs()
+			return Rect2(shape_node.global_position - size * 0.5, size)
+	return Rect2(area.global_position, Vector2.ZERO)
+
+
+## Bateu de frente em algo no último movimento (que não seja a escada rolante)?
+func _blocked_ahead() -> bool:
+	for i in get_slide_collision_count():
+		var c: KinematicCollision2D = get_slide_collision(i)
+		var n: Vector2 = c.get_normal()
+		if absf(n.x) > 0.7 and int(signf(n.x)) == -facing and not c.get_collider() is Escalator:
+			return true
+	return false
+
+
+## O boneco chegou no fim do trecho deste agente: some (até o boneco morrer).
+func _on_end_area_entered(body: Node2D) -> void:
+	if body is Player:
+		_vanish()
+
+
+func _on_checkpoint_reached() -> void:
+	if vanish_at_checkpoint and state != State.WAITING:
+		_vanish()
+
+
+## Some até o boneco morrer (fim do trecho deste agente).
+func _vanish() -> void:
+	if state == State.GIVING_UP:
+		return
+	state = State.STOPPED
+	velocity = Vector2.ZERO
+	_windup_timer = -1.0
+	shout_label.visible = false
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Seguindo as pegadas: o boneco pulou daqui (pegada atual longe da anterior = ele estava no ar)?
+## Pula também em cima da escada rolante (ex.: do topo da escada para o outro lado do vão).
+func _trail_jump_here() -> bool:
+	if _trail_index < 1 or not is_on_floor():
+		return false
+	var from: Vector2 = _trail[_trail_index - 1]
+	var to: Vector2 = _trail[_trail_index]
+	if from.distance_to(to) <= TRAIL_STEP * 2.0:
+		return false
+	return absf(global_position.x - from.x) < 12.0 and absf(global_position.y - from.y) < 24.0
