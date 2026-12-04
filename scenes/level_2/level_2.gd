@@ -46,6 +46,8 @@ const FALL_MARGIN := 300.0
 @export var corner_agent_offsets: Array[float] = [70.0, 96.0]
 ## Grupo de agentes (em Enemies) que persegue o boneco até a porta; some quando ele chega nela.
 @export var corner_chasers: String = "AgentsCorridor"
+## Morrendo depois do beco (checkpoint novo), os agentes do beco aparecem a essa distância atrás dele (fora da tela).
+@export var corner_offscreen_distance: float = 300.0
 @export_group("")
 
 const AGENT_SCENE := preload("res://scenes/level_2/enemies/agent.tscn")
@@ -164,6 +166,16 @@ func _on_player_died() -> void:
 		_agents_gave_up = false
 		for agent in _agents("AgentsHall"):
 			agent.come_back()
+	# Morreu depois de pegar um checkpoint depois do beco (ex.: Kiosk4): os agentes do beco
+	# vêm correndo de fora da tela, por trás dele, e perseguem até o fim da fase.
+	if _corner_done and player.spawn_position != _corner_spawn and not _ending:
+		await get_tree().create_timer(0.3).timeout # espera ele renascer e os agentes resetarem
+		var behind: float = -float(player.spawn_facing)
+		var agents: Array[Agent] = _agents("AgentsCorner")
+		for i in agents.size():
+			agents[i].global_position = player.global_position \
+					+ Vector2(behind * (corner_offscreen_distance + i * 26.0), 0.0)
+			agents[i].start_chase()
 
 
 ## Chegou no quiosque: anda até a janela, olha os aviões e comenta. Depois a escada rolante abre passagem.
@@ -210,7 +222,8 @@ func _setup_corner() -> void:
 			agent.scripted_only = true # nunca persegue sozinho
 			agent.hidden_until_start = true
 			agent.follow_path = true # desce as ladeiras atrás dele
-			agent.vanish_at_checkpoint = true
+			agent.vanish_at_checkpoint = false # perseguem até o fim da fase
+			agent.give_up_height = INF # nunca desistem por altura
 			agent.position = door.global_position
 			group.add_child(agent)
 	_corner_janitor = JANITOR_BROOM_SCENE.instantiate()
@@ -345,6 +358,9 @@ func _on_boarding_entered(body: Node2D) -> void:
 	if _ending or not body is Player:
 		return
 	_ending = true
+	# Os agentes que vinham perseguindo dão lugar aos do final (que chegam atrasados).
+	for agent in _agents("AgentsCorner"):
+		agent.vanish()
 	hud.stop_timer()
 	if not GameSettings.cutscenes_enabled:
 		_show_end_screen()
