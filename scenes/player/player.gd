@@ -136,7 +136,9 @@ var last_death_reason: String = ""
 ## de um golpe conta como morte por ele (`HIT_BLAME_TIME`).
 var _last_hit_source: String = ""
 var _last_hit_age: float = INF
-var _dying: bool = false ## Tela de morte na frente; ainda não renasceu.
+var _death_label: Label ## Motivo da morte em cima da cabeça (criado na primeira morte).
+var _death_tween: Tween
+const DEATH_TEXT_TIME: float = 2.5 ## Segundos com o motivo da morte na tela (antes de sumir).
 const HIT_BLAME_TIME: float = 3.0
 var _stand_height: float = 0.0
 var _crouch_height: float = 16.0
@@ -384,24 +386,42 @@ func set_cutscene_mode(on: bool) -> void:
 
 ## Morreu: volta para o último checkpoint com a vida cheia. `reason` = motivo (HOLE, CHECKPOINT...);
 ## vazio = derreteu (vira DOG/RAT/CIA/GRILL se foi logo depois de um golpe deles, senão MELTED).
-## Antes de renascer, a tela de morte (autoload DeathScreen) mostra o motivo (não aparece no CHECKPOINT).
+## Renasce na hora e o motivo aparece em cima da cabeça (não aparece no CHECKPOINT = R / menu).
 func die(reason: String = "") -> void:
-	if _dying:
-		return
 	if reason == "":
 		reason = _last_hit_source if _last_hit_source != "" and _last_hit_age <= HIT_BLAME_TIME else "MELTED"
-	var screen: Node = get_tree().root.get_node_or_null("DeathScreen")
-	if screen and reason != "CHECKPOINT":
-		_dying = true
-		await screen.play(reason)
-		_dying = false
-		if not is_inside_tree():
-			return
 	last_death_reason = reason
 	_last_hit_source = ""
 	_last_hit_age = INF
 	died.emit()
 	respawn()
+	if reason != "CHECKPOINT":
+		_show_death_reason(reason)
+
+
+## Texto do motivo da morte em cima da cabeça (DEATH_<motivo>): fica um tempo e some.
+func _show_death_reason(reason: String) -> void:
+	if _death_label == null:
+		_death_label = Label.new()
+		_death_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_death_label.size = Vector2(240, 12)
+		_death_label.position = Vector2(-120, -52)
+		_death_label.z_index = 20
+		_death_label.add_theme_font_size_override("font_size", 8)
+		_death_label.add_theme_color_override("font_color", Color("ffd0c4"))
+		_death_label.add_theme_color_override("font_outline_color", Color(0.1, 0.03, 0.05))
+		_death_label.add_theme_constant_override("outline_size", 4)
+		add_child(_death_label)
+	_death_label.text = tr("DEATH_" + reason)
+	_death_label.modulate.a = 1.0
+	_death_label.visible = true
+	if _death_tween:
+		_death_tween.kill()
+	_death_tween = create_tween()
+	_death_tween.tween_interval(DEATH_TEXT_TIME)
+	_death_tween.tween_property(_death_label, "modulate:a", 0.0, 0.4)
+	_death_tween.tween_callback(_death_label.hide)
 
 
 func respawn() -> void:

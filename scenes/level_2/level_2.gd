@@ -235,7 +235,7 @@ func _setup_corner() -> void:
 			agent.follow_path = true # desce as ladeiras atrás dele
 			agent.vanish_at_checkpoint = false # perseguem até o fim da fase
 			agent.give_up_height = INF # nunca desistem por altura
-			agent.never_tires = true # depois da porta não param para descansar
+			agent.max_lag_distance = 600.0 # ficou muito para trás: reaparece logo atrás dele
 			agent.position = door.global_position
 			group.add_child(agent)
 	_corner_janitor = JANITOR_BROOM_SCENE.instantiate()
