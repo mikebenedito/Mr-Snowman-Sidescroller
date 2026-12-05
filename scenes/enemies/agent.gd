@@ -20,7 +20,8 @@ const JONES_STATS: AgentStats = preload("res://scenes/level_2/enemies/agent_jone
 const BROWN_STATS: AgentStats = preload("res://scenes/level_2/enemies/agent_brown.tres")
 const WINDUP_TIME: float = 0.3 ## Segundos com a mala em cima da cabeça antes de jogar.
 
-@export_enum("Jones", "Brown") var who: int = 0
+## Extra = um terceiro agente (outra cara), com os números do Jones. Usado nas emboscadas.
+@export_enum("Jones", "Brown", "Extra") var who: int = 0
 ## Números deste agente. Vazio = o arquivo padrão do tipo (Jones ou Brown).
 @export var stats: AgentStats
 
@@ -52,6 +53,23 @@ const WINDUP_TIME: float = 0.3 ## Segundos com a mala em cima da cabeça antes d
 @export var pause_after_grab: float = 0.6 ## Segundos parado depois de agarrar o boneco.
 @export var respawn_distance: float = 280.0 ## Caiu num buraco: reaparece a essa distância atrás do boneco.
 @export var respawn_delay: float = 1.2 ## Segundos parado depois de reaparecer.
+@export_group("Perigo")
+## Longe do boneco (mais que `catch_up_distance` na horizontal), corre nessa velocidade para alcançar
+## (elástico). 0 = desligado.
+@export var catch_up_speed: float = 300.0
+@export var catch_up_distance: float = 260.0
+## Bote: perto do boneco, se agacha um instante (aviso "!") e se joga para a frente. Pegou = tira mais
+## vida e o boneco fica preso um instante. Dá para escapar pulando.
+@export var lunge: bool = true
+@export var lunge_range: float = 110.0
+@export var lunge_windup: float = 0.45
+@export var lunge_speed: float = 430.0
+@export var lunge_time: float = 0.35
+@export var lunge_cooldown: float = 2.5
+@export var lunge_damage: float = 15.0
+@export var lunge_hold: float = 0.5 ## Segundos que o boneco fica preso quando o bote pega.
+## Emboscada: ao começar, o agente sai por esta porta (ela abre e fecha), na frente do boneco.
+@export var ambush_door: Prop
 @export_group("Caminho")
 ## Ligado: com o boneco em outro andar, o agente segue as pegadas dele (sobe/desce as mesmas
 ## escadas) em vez de ficar correndo embaixo/em cima dele.
@@ -79,10 +97,19 @@ var _windup_timer: float = -1.0 ## >= 0: segurando a mala para jogar.
 var _player: Player
 var _give_up_x: float = 0.0 ## Onde para de vez (evento give_up).
 var _give_up_arrived: bool = false
+## Cenas: x para onde o agente está entrando correndo (`run_in_to`). NAN = nenhum.
+var enter_x: float = NAN
+var _enter_speed: float = 0.0
 var _trail: PackedVector2Array = [] ## Pegadas do boneco (no chão) desde que a perseguição começou.
 var _trail_index: int = -1 ## Pegada para onde está indo (-1 = não está seguindo pegadas).
 var _patrol_rect: Rect2 ## Retângulo da `patrol_area` (global).
 var _in_patrol: bool = false ## Já entrou na `patrol_area` (não sai mais).
+var _lunge_phase: int = 0 ## 0 = nada, 1 = agachado (aviso), 2 = se jogando.
+var _double_throw_timer: float = -1.0 ## >= 0: conta até jogar a segunda mala seguida.
+var _lunge_timer: float = 0.0
+var _lunge_cooldown_timer: float = 0.0
+var _grab_damage: float = 0.0
+var _grab_knockback: Vector2
 
 @onready var visual: Node2D = $Visual
 @onready var grab: Hazard = $Bite
@@ -96,8 +123,10 @@ func _ready() -> void:
 		stats = BROWN_STATS if who == 1 else JONES_STATS
 	_start_position = global_position
 	facing = int(_chase_direction())
-	visual.set("kind", Npc.Kind.AGENT_BROWN if who == 1 else Npc.Kind.AGENT_JONES)
+	visual.set("kind", [Npc.Kind.AGENT_JONES, Npc.Kind.AGENT_BROWN, Npc.Kind.AGENT_EXTRA][who])
 	grab.hit.connect(_on_grab_hit)
+	_grab_damage = grab.damage
+	_grab_knockback = grab.knockback
 	_find_player.call_deferred()
 	if patrol_area:
 		_patrol_rect = _area_rect(patrol_area)
@@ -114,6 +143,7 @@ func _find_player() -> void:
 
 ## Volta para o começo, esperando de novo.
 func reset() -> void:
+	enter_x = NAN
 	if state == State.GIVING_UP:
 		return # desistiu: só volta com come_back()
 	process_mode = Node.PROCESS_MODE_INHERIT # pode ter sumido no `end_area`
@@ -131,10 +161,35 @@ func reset() -> void:
 	_trail.clear()
 	_trail_index = -1
 	_in_patrol = false
+	_end_lunge()
+	_lunge_cooldown_timer = 0.0
+	_double_throw_timer = -1.0
+	if ambush_door:
+		ambush_door.door_open = false
 
 
 ## Para na hora, olhando para o boneco (usado nas cenas).
+## Cenas: entra correndo (ou andando, com `speed` baixo) até `x` e fica parado olhando para o boneco.
+## Quando chega, `enter_x` volta a NAN.
+func run_in_to(x: float, speed: float = 0.0) -> void:
+	stand_still()
+	enter_x = x
+	_enter_speed = speed if speed > 0.0 else stats.run_speed
+
+
+func _run_in(delta: float) -> void:
+	var dx: float = enter_x - global_position.x
+	if absf(dx) <= 2.0:
+		enter_x = NAN
+		velocity.x = 0.0
+		_face_player()
+		return
+	facing = int(signf(dx))
+	velocity.x = signf(dx) * minf(_enter_speed, absf(dx) / delta)
+
+
 func stand_still() -> void:
+	enter_x = NAN
 	state = State.STOPPED
 	velocity = Vector2.ZERO
 	visible = true
@@ -218,8 +273,11 @@ func _physics_process(delta: float) -> void:
 				_run_distance = 0.0
 				shout_label.visible = false
 		State.STOPPED:
-			velocity.x = move_toward(velocity.x, 0.0, stats.acceleration * delta)
-			_face_player()
+			if not is_nan(enter_x):
+				_run_in(delta)
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, stats.acceleration * delta)
+				_face_player()
 		State.GIVING_UP:
 			_update_giving_up(delta)
 
@@ -239,6 +297,9 @@ func _physics_process(delta: float) -> void:
 	visual.set("running", absf(velocity.x) > 10.0)
 	visual.set("tired", state == State.RESTING or (giving_up and _give_up_arrived))
 	visual.set("holding_suitcase", _windup_timer >= 0.0)
+	# Bote: agacha (aviso) e depois se joga de cara para a frente.
+	visual.scale.y = 0.8 if _lunge_phase == 1 else 1.0
+	visual.rotation = facing * 1.2 if _lunge_phase == 2 else 0.0
 
 
 ## Começa a perseguir agora (ex.: no fim de uma cena da fase).
@@ -252,6 +313,9 @@ func _start_chasing() -> void:
 	state = State.CHASING
 	_run_distance = 0.0
 	_throw_timer = stats.throw_cooldown * 0.5 # não joga logo de cara
+	_lunge_cooldown_timer = lunge_cooldown * 0.5
+	if ambush_door:
+		_ambush_out()
 
 
 func _should_start() -> bool:
@@ -278,11 +342,28 @@ func _chase(delta: float) -> void:
 		_stop_at_marker()
 		return
 
+	# Bote: agachado ou se jogando, não faz mais nada.
+	if _lunge_phase != 0:
+		_update_lunge(delta)
+		return
+	_lunge_cooldown_timer = maxf(_lunge_cooldown_timer - delta, 0.0)
+	if _can_lunge():
+		_lunge_phase = 1
+		_lunge_timer = lunge_windup
+		_face_player()
+		shout_label.text = "AGENT_LUNGE"
+		shout_label.visible = true
+		return
+
 	var dx: float = _chase_target_x() - global_position.x
 	var dir: int = int(signf(dx)) if absf(dx) > 4.0 else 0
 	if dir != 0:
 		facing = dir
-	velocity.x = move_toward(velocity.x, dir * stats.run_speed, stats.acceleration * delta)
+	# Elástico: longe do boneco, corre mais para alcançar.
+	var speed: float = stats.run_speed
+	if catch_up_speed > speed and absf(_player.global_position.x - global_position.x) > catch_up_distance:
+		speed = catch_up_speed
+	velocity.x = move_toward(velocity.x, dir * speed, stats.acceleration * delta)
 
 	# Cansaço: depois de correr `run_blocks` blocos, para para descansar.
 	_run_distance += absf(velocity.x) * delta
@@ -314,6 +395,16 @@ func _update_throw(delta: float) -> void:
 	if not stats.throws_suitcases:
 		return
 	var can_throw: bool = state == State.CHASING or (state == State.RESTING and stats.throw_while_resting)
+	if _double_throw_timer >= 0.0:
+		_double_throw_timer += delta
+		if not can_throw:
+			_double_throw_timer = -1.0
+		elif _double_throw_timer >= stats.double_throw_delay:
+			_double_throw_timer = 1.0 # marca "já é a segunda" (não emenda uma terceira)
+			_face_player()
+			_throw_suitcase()
+			_double_throw_timer = -1.0
+		return
 	if _windup_timer >= 0.0:
 		if not can_throw:
 			_windup_timer = -1.0
@@ -339,12 +430,23 @@ func _player_in_throw_range() -> bool:
 func _throw_suitcase() -> void:
 	_throw_timer = stats.throw_cooldown
 	var from: Vector2 = global_position + Vector2(0, -36)
-	# Mira um pouco à frente de onde o boneco vai estar (ele está correndo).
 	var t: float = stats.throw_flight_time
+	# Mira um pouco à frente de onde o boneco vai estar (ele está correndo).
 	var target: Vector2 = _player.global_position + Vector2(_player.velocity.x * t * 0.6, -10)
+	# Pulando: mira onde ele vai cair (o chão embaixo de onde ele vai estar).
+	if stats.aim_at_landing and not _player.is_on_floor():
+		var land_x: float = _player.global_position.x + _player.velocity.x * t
+		var ground: Variant = _find_ground(land_x)
+		if ground != null:
+			target = Vector2(land_x, (ground as Vector2).y - 10.0)
 	var suitcase := ThrownSuitcase.create(from, target, t, gravity, stats.suitcase_damage, stats.suitcase_knockback)
 	get_parent().add_child(suitcase)
 	suitcase.global_position = from
+	# Às vezes joga uma segunda logo em seguida.
+	if _double_throw_timer < 0.0 and randf() < stats.double_throw_chance:
+		_double_throw_timer = 0.0
+	else:
+		_double_throw_timer = -1.0
 
 
 func _face_player() -> void:
@@ -382,7 +484,10 @@ func _on_player_died() -> void:
 	reset.call_deferred()
 
 
-func _on_grab_hit(_p: Player) -> void:
+func _on_grab_hit(p: Player) -> void:
+	if _lunge_phase == 2:
+		p.hold(lunge_hold) # o bote pegou: fica preso um instante
+		_end_lunge()
 	_pause_timer = pause_after_grab
 
 
@@ -530,3 +635,59 @@ func _trail_jump_here() -> bool:
 	if from.distance_to(to) <= TRAIL_STEP * 2.0:
 		return false
 	return absf(global_position.x - from.x) < 12.0 and absf(global_position.y - from.y) < 24.0
+
+
+# --- Bote ---
+
+func _can_lunge() -> bool:
+	if not lunge or _lunge_cooldown_timer > 0.0 or not is_on_floor() or escalator_under_feet() != null:
+		return false
+	if not _player.controls_enabled or _player.is_invulnerable() or _player.melt.is_melted:
+		return false
+	var d: Vector2 = _player.global_position - global_position
+	return absf(d.y) <= 24.0 and absf(d.x) >= 24.0 and absf(d.x) <= lunge_range
+
+
+func _update_lunge(delta: float) -> void:
+	_lunge_timer -= delta
+	if _lunge_phase == 1:
+		# Agachado: o aviso para o jogador pular.
+		velocity.x = move_toward(velocity.x, 0.0, stats.acceleration * 2.0 * delta)
+		_face_player()
+		if _lunge_timer <= 0.0:
+			_lunge_phase = 2
+			_lunge_timer = lunge_time
+			velocity = Vector2(facing * lunge_speed, -140.0)
+			shout_label.visible = false
+			grab.damage = lunge_damage
+			grab.knockback = Vector2(60, 60)
+	else:
+		velocity.x = facing * lunge_speed
+		if _lunge_timer <= 0.0 or (is_on_floor() and _lunge_timer < lunge_time - 0.1):
+			_end_lunge()
+			_pause_timer = 0.4 # levanta do chão: a chance de fugir
+
+
+func _end_lunge() -> void:
+	if _lunge_phase != 0:
+		_lunge_cooldown_timer = lunge_cooldown
+	_lunge_phase = 0
+	if grab != null:
+		grab.damage = _grab_damage
+		grab.knockback = _grab_knockback
+	if shout_label != null and shout_label.text == "AGENT_LUNGE":
+		shout_label.visible = false
+
+
+# --- Emboscada ---
+
+## Sai pela `ambush_door`: a porta abre, ele aparece nela e fecha logo depois.
+func _ambush_out() -> void:
+	global_position = ambush_door.global_position
+	velocity = Vector2.ZERO
+	_pause_timer = 0.35
+	_face_player()
+	ambush_door.door_open = true
+	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		if state != State.WAITING:
+			ambush_door.door_open = false)

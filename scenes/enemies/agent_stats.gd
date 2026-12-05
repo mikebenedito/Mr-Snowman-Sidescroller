@@ -21,3 +21,6 @@ extends Resource
 @export var throw_while_resting: bool = true  ## Também joga enquanto descansa.
 @export var suitcase_damage: float = 5.0      ## % de vida que a mala tira.
 @export var suitcase_knockback: Vector2 = Vector2(240, 170) ## Empurrão (x = para o lado, y = para cima).
+@export var double_throw_chance: float = 0.35 ## Chance de jogar uma segunda mala logo depois.
+@export var double_throw_delay: float = 0.35 ## Segundos entre as duas malas.
+@export var aim_at_landing: bool = true ## Boneco pulando: mira onde ele vai cair.

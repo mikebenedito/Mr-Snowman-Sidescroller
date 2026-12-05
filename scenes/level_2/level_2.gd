@@ -44,6 +44,8 @@ const FALL_MARGIN := 300.0
 @export var corner_trigger_distance: float = 40.0 ## A cena começa com o boneco a essa distância (x) da porta.
 ## Onde os agentes param (px do boneco, do lado contrário ao da porta). Um por agente.
 @export var corner_agent_offsets: Array[float] = [70.0, 96.0]
+## Velocidade com que os agentes entram andando na cena do beco (px/s).
+@export var corner_walk_speed: float = 80.0
 ## Grupo de agentes (em Enemies) que persegue o boneco até a porta; some quando ele chega nela.
 @export var corner_chasers: String = "AgentsCorridor"
 ## Morrendo depois do beco (checkpoint novo), os agentes do beco aparecem a essa distância atrás dele (fora da tela).
@@ -57,6 +59,7 @@ var _corner_done: bool = false
 var _corner_busy: bool = false
 var _corner_janitor: Janitor
 var _corner_spawn: Vector2 ## Checkpoint do boneco na hora da cena do beco.
+var _chaser_starts: Array[Vector2] = [] ## Onde estavam os agentes do corredor quando o boneco chegou na porta.
 var _agents_gave_up: bool = false
 var _give_up_spawn: Vector2 ## Checkpoint do boneco na hora em que os agentes desistiram.
 var _window_done: bool = false
@@ -134,11 +137,19 @@ func _play_intro() -> void:
 
 ## Depois da atendente: os agentes aparecem atrás dele e a perseguição começa.
 func _on_info_finished() -> void:
-	for agent in _agents("AgentsHall"):
-		agent.hidden_until_start = false
-		agent.visible = true
+	var agents: Array[Agent] = _agents("AgentsHall")
 	player.set_cutscene_mode(true)
+	player.velocity = Vector2.ZERO
 	player.facing = -1 # Vira para ver os agentes.
+	# Entram correndo pela esquerda até onde ficam esperando.
+	var targets: Array[Vector2] = []
+	for agent in agents:
+		agent.hidden_until_start = false
+		targets.append(agent._start_position)
+	if GameSettings.cutscenes_enabled:
+		await _agents_run_in(agents, targets, -1.0)
+	for agent in agents:
+		agent.reset() # esperando de novo (perseguem ao passar do gatilho)
 	await Dialogue.play("airport_agents")
 	player.facing = 1
 	player.set_cutscene_mode(false)
@@ -249,13 +260,24 @@ func _check_corner_door() -> void:
 	if absf(d.y) > 40.0 or absf(d.x) > corner_trigger_distance:
 		return
 	# Os agentes que vinham perseguindo pelo corredor dão lugar aos da cena (somem até ele morrer).
+	# Quem estava na tela passa a vez para o agente da cena de mesmo nome, que começa ali mesmo
+	# (sem sumir/aparecer na frente do jogador); quem estava fora da tela entra pela borda.
+	_chaser_starts.clear()
+	var view_rect := Rect2(player.camera.get_screen_center_position() - Vector2(_half_view_width(), 150.0),
+			Vector2(_half_view_width() * 2.0, 300.0))
+	for scene_agent in _agents("AgentsCorner"):
+		var start := Vector2(NAN, NAN)
+		var chaser := get_node_or_null("Enemies/%s/%s" % [corner_chasers, scene_agent.name]) as Agent
+		if chaser and chaser.visible and view_rect.has_point(chaser.global_position):
+			start = chaser.global_position
+		_chaser_starts.append(start)
 	for agent in _agents(corner_chasers):
 		if agent.visible:
 			agent.vanish()
 	if not _corner_done:
 		_play_corner_scene(door)
 	elif player.spawn_position == _corner_spawn and _corner_agents_waiting():
-		_place_corner_agents(door)
+		_place_corner_agents(door, false)
 		for agent in _agents("AgentsCorner"):
 			agent.start_chase()
 
@@ -267,16 +289,27 @@ func _corner_agents_waiting() -> bool:
 	return true
 
 
-## Põe os agentes do beco atrás do boneco (do lado contrário ao da porta), parados.
-func _place_corner_agents(door: Prop) -> float:
+## Traz os agentes do beco pelo lado contrário ao da porta. `run_in` (cena): entram correndo na tela e
+## param a `corner_agent_offsets` px do boneco. Senão: só aparecem fora da tela (quem chama manda perseguir).
+## Se os agentes do corredor vinham logo atrás, os do beco começam de onde eles estavam (parece a mesma dupla).
+func _place_corner_agents(door: Prop, run_in: bool) -> float:
 	var away: float = signf(player.global_position.x - door.global_position.x)
 	if away == 0.0:
 		away = 1.0
 	var agents: Array[Agent] = _agents("AgentsCorner")
-	for i in agents.size():
-		var offset: float = corner_agent_offsets[i % corner_agent_offsets.size()] if not corner_agent_offsets.is_empty() else 70.0 + i * 26.0
-		agents[i].global_position = Vector2(player.global_position.x + away * offset, player.global_position.y)
-		agents[i].stand_still()
+	var y: float = player.global_position.y
+	if run_in:
+		var targets: Array[Vector2] = []
+		for i in agents.size():
+			var offset: float = corner_agent_offsets[i % corner_agent_offsets.size()] if not corner_agent_offsets.is_empty() else 70.0 + i * 26.0
+			targets.append(Vector2(player.global_position.x + away * offset, y))
+		await _agents_run_in(agents, targets, away, _chaser_starts, corner_walk_speed)
+	else:
+		var edge_x: float = player.camera.get_screen_center_position().x + away * (_half_view_width() + 24.0)
+		for i in agents.size():
+			agents[i].global_position = Vector2(edge_x + away * i * 24.0, y)
+			agents[i].stand_still()
+	_chaser_starts.clear()
 	return away
 
 
@@ -289,7 +322,8 @@ func _play_corner_scene(door: Prop) -> void:
 	if GameSettings.cutscenes_enabled:
 		player.set_cutscene_mode(true)
 		player.velocity = Vector2.ZERO
-		var away: float = _place_corner_agents(door)
+		player.facing = 1 if player.global_position.x >= door.global_position.x else -1 # olha de onde eles vêm
+		var away: float = await _place_corner_agents(door, true)
 		player.facing = int(away)
 		await get_tree().create_timer(0.5).timeout
 		await Dialogue.play("corner_threat")
@@ -314,7 +348,7 @@ func _play_corner_scene(door: Prop) -> void:
 		await Dialogue.play("corner_janitor")
 		player.set_cutscene_mode(false)
 	else:
-		_place_corner_agents(door)
+		_place_corner_agents(door, false)
 	# Foge! Os agentes vão atrás (seguindo as pegadas dele pelas ladeiras).
 	for agent in _agents("AgentsCorner"):
 		agent.start_chase()
@@ -387,11 +421,16 @@ func _on_boarding_entered(body: Node2D) -> void:
 	var agents: Array[Agent] = _agents("AgentsBaggage")
 	var gate := get_node_or_null("Props/Gate8") as Node2D
 	var stand_x: float = gate.global_position.x - 40.0 if gate else player.global_position.x - 120.0
+	var targets: Array[Vector2] = []
 	for i in agents.size():
-		agents[i].global_position = Vector2(stand_x - 320.0 - i * 24.0, agents[i].global_position.y)
-		agents[i].stand_still()
-		create_tween().tween_property(agents[i], "global_position:x", stand_x - i * 24.0, 1.8)
-	await get_tree().create_timer(2.6).timeout
+		targets.append(Vector2(stand_x - i * 24.0, agents[i].global_position.y))
+	for agent in agents:
+		agent.z_index = 3 # na frente dos balcões e do resto do cenário
+	var takeoff := get_tree().create_timer(2.6) # o avião termina de decolar antes da fala
+	await _agents_run_in(agents, targets, -1.0)
+	if takeoff.time_left > 0.0:
+		await takeoff.timeout
+	await get_tree().create_timer(0.4).timeout
 	await Dialogue.play("airport_end")
 	_show_end_screen()
 
@@ -399,3 +438,43 @@ func _on_boarding_entered(body: Node2D) -> void:
 func _show_end_screen() -> void:
 	end_screen.show_screen(hud.elapsed_time, hud.deaths, player.ice_creams_collected, hud.ice_cream_total)
 	get_tree().paused = true
+
+
+## Metade da largura da tela, em px do mundo.
+func _half_view_width() -> float:
+	return get_viewport().get_visible_rect().size.x * 0.5 / player.camera.zoom.x
+
+
+## Cenas: os agentes entram correndo na tela, vindo de fora dela pelo lado `from_side` (-1 = esquerda),
+## (ou de `starts`, se estiverem atrás) até os pontos `targets`. Espera todos chegarem (no máximo 8 s; quem não chegar é posto no lugar).
+func _agents_run_in(agents: Array[Agent], targets: Array[Vector2], from_side: float,
+		starts: Array[Vector2] = [], speed: float = 0.0) -> void:
+	var edge_x: float = player.camera.get_screen_center_position().x + from_side * (_half_view_width() + 24.0)
+	for i in agents.size():
+		# Quem vai mais longe entra na frente (não se cruzam).
+		var rank: int = 0
+		for j in targets.size():
+			if targets[j].x * from_side < targets[i].x * from_side:
+				rank += 1
+		var start_x: float = edge_x + from_side * rank * 24.0
+		# Se o ponto já está fora da tela, começa de lá mesmo.
+		if (targets[i].x - start_x) * from_side > 0.0:
+			start_x = targets[i].x
+		# Quem já estava na tela (ex.: vinha perseguindo) começa de onde estava (x = NAN: ninguém).
+		if i < starts.size() and not is_nan(starts[i].x):
+			start_x = starts[i].x
+		agents[i].global_position = Vector2(start_x, targets[i].y)
+		agents[i].run_in_to(targets[i].x, speed)
+	var time: float = 0.0
+	while time < 8.0:
+		var done := true
+		for agent in agents:
+			if not is_nan(agent.enter_x):
+				done = false
+		if done:
+			return
+		await get_tree().physics_frame
+		time += get_physics_process_delta_time()
+	for i in agents.size():
+		agents[i].global_position.x = targets[i].x
+		agents[i].stand_still()

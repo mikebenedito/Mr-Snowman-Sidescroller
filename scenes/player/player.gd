@@ -351,6 +351,12 @@ func take_hit(damage: float, from_x: float, knockback: Vector2) -> bool:
 	return true
 
 
+## Preso (ex.: bote do agente): fica parado e sem controle por `seconds`.
+func hold(seconds: float) -> void:
+	velocity.x = 0.0
+	_hurt_timer = maxf(_hurt_timer, seconds)
+
+
 func is_invulnerable() -> bool:
 	return _invulnerable_timer > 0.0
 

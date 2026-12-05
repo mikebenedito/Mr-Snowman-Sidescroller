@@ -155,3 +155,9 @@ Arrastar da pasta `scenes/level_2/` para dentro da cena (ex.: na gaveta `Props` 
 - **Porta** (só cenário): `parts/door.tscn`. `door_style` = funcionários, banheiro ou vidro; `door_open` = aberta.
 - **Zelador com vassoura** (sem balde): `parts/janitor_broom.tscn`. `working` desligado = parado segurando a vassoura.
 - **Placa de chão molhado** (`obstacles/wet_floor_sign.tscn`) e **cone** (`obstacles/cone.tscn`): obstáculos que o boneco derruba se estiver rápido (devagar, bloqueiam).
+
+### Emboscada dos agentes (fase 2)
+Um agente pode sair de uma porta na frente do boneco: coloque uma porta (`parts/door.tscn`), um agente
+(`enemies/agent.tscn`, `who` = Extra para ter outra cara) com `hidden_until_start` ligado, um gatilho
+(`start_area`) antes da porta e, no Inspetor do agente (grupo "Perigo"), ligue `ambush_door` nessa porta.
+Quando o boneco passa pelo gatilho, a porta abre e o agente sai correndo atrás dele.

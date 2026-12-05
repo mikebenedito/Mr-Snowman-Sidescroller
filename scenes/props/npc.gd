@@ -4,7 +4,7 @@ extends Node2D
 ## Personagem parado do cenário (carteiro, agentes da CIA, motorista, churrasqueiro, atendente do aeroporto).
 ## Desenho provisório até a Fase 6. Origem = nos pés.
 
-enum Kind { MAILMAN, AGENT_JONES, AGENT_BROWN, DRIVER, GRILLER, ATTENDANT }
+enum Kind { MAILMAN, AGENT_JONES, AGENT_BROWN, DRIVER, GRILLER, ATTENDANT, AGENT_EXTRA }
 
 @export var kind: Kind = Kind.MAILMAN:
 	set(value):
@@ -102,6 +102,10 @@ func _draw() -> void:
 			agent = true
 			skin = Color("8d5524")
 			hair = Color("15171c")
+		Kind.AGENT_EXTRA:
+			agent = true
+			skin = Color("e0ac69")
+			hair = Color("b5651d") # ruivo
 		Kind.DRIVER:
 			skin = Color("8d5524")
 			shirt = Color("2c7a4a")

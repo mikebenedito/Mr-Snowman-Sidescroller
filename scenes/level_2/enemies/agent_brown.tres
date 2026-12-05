@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_stats")
 run_speed = 195.0
-run_blocks = 73
-rest_time = 1.4
+run_blocks = 98
+rest_time = 0.8
 throws_suitcases = true
+throw_cooldown = 1.2
