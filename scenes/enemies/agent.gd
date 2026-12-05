@@ -5,7 +5,7 @@ extends Chaser
 ## - Espera escondido até o boneco passar do `start_marker`, aí persegue (agarrar = perde vida + empurrão).
 ## - **Não cansa** (2026-12-05, pedido do usuário; `never_tires`, ligado por padrão). Com ele desligado: corre
 ##   `run_blocks` blocos (16 px) e para para descansar `rest_time` segundos (suando).
-## - **Não fica lento na multidão** (2026-12-05, pedido do usuário; `slowed_by_crowds`, desligado por padrão).
+## - **Na multidão anda a `crowd_speed` (145)**, mais rápido que o boneco (90) (2026-12-05, pedido do usuário).
 ## - **Jones** corre um pouco mais rápido, mas cansa mais rápido.
 ## - **Brown** corre mais devagar e **joga malas** no boneco (a mala tira um pouco de vida e empurra).
 ##   Antes de jogar, levanta a mala em cima da cabeça por um instante (aviso para o jogador).
@@ -65,8 +65,9 @@ const WINDUP_TIME: float = 0.3 ## Segundos com a mala em cima da cabeça antes d
 @export var max_lag_distance: float = 0.0
 ## Ligado (padrão): nunca para para descansar. Desligado: corre `run_blocks` blocos e descansa.
 @export var never_tires: bool = true
-## Ligado: fica lento na multidão como o boneco. Desligado (padrão): passa pelo povo sem perder velocidade.
-@export var slowed_by_crowds: bool = false
+## Velocidade máxima no meio da multidão (px/s). 0 = passa pelo povo sem ficar lento;
+## negativo = usa o limite da própria multidão (o mesmo do boneco, 90).
+@export var crowd_speed: float = 145.0
 ## Bote: perto do boneco, se agacha um instante (aviso "!") e se joga para a frente. Pegou = tira mais
 ## vida e o boneco fica preso um instante. Dá para escapar pulando.
 @export var lunge: bool = true
@@ -812,7 +813,9 @@ func _drop_start(index: int) -> int:
 	return j
 
 
-## Multidão: só deixa o agente lento com `slowed_by_crowds` ligado.
+## Multidão: o agente fica limitado a `crowd_speed` (não ao limite da multidão, que é o do boneco).
 func limit_speed(max_speed: float) -> void:
-	if slowed_by_crowds:
+	if crowd_speed > 0.0:
+		super(crowd_speed)
+	elif crowd_speed < 0.0:
 		super(max_speed)
