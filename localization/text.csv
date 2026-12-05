@@ -28,13 +28,13 @@ BUS_2,"I made it! North Pole, here I come!","Consegui! Polo Norte, me aguarde!",
 END_1,"Boss? It's Jones. We found something... unusual.","Chefe? É o Jones. Encontramos algo... incomum.",¿Jefe? Soy Jones. Encontramos algo... inusual.
 END_2,"A walking, talking snowman. Headed for the airport.","Um boneco de neve que anda e fala. Indo pro aeroporto.",Un muñeco de nieve que camina y habla. Va hacia el aeropuerto.
 END_3,"...Yes, sir. Area 51 will want to see this.","...Sim, senhor. A Área 51 vai querer ver isso.","...Sí, señor. El Área 51 va a querer ver esto."
-HINT_MOVE,Press A and D to move,Aperte A e D para se movimentar,Presiona A y D para moverte
-HINT_JUMP,Press SPACE/W to jump,Aperte ESPAÇO/W para pular,Presiona ESPACIO/W para saltar
-HINT_SLOPE,Hold S to go down the ramp faster,Segure S para descer a rampa mais rápido,Mantén S para bajar la rampa más rápido
-HINT_DASH,Press SHIFT to dash,Aperte SHIFT para dar um dash,Presiona SHIFT para hacer un dash
+HINT_MOVE,Press {move} to move,Aperte {move} para se movimentar,Presiona {move} para moverte
+HINT_JUMP,Press {jump} to jump,Aperte {jump} para pular,Presiona {jump} para saltar
+HINT_SLOPE,Hold {crouch} to go down the ramp faster,Segure {crouch} para descer a rampa mais rápido,Mantén {crouch} para bajar la rampa más rápido
+HINT_DASH,Press {dash} to dash,Aperte {dash} para dar um dash,Presiona {dash} para hacer un dash
 HINT_SODA,Red soda can = speed boost!,Latinha vermelha de Soda = boost de velocidade!,Lata roja de Soda = ¡impulso de velocidad!
-HINT_SLIDE,Running + S = SLIDE boost!,Correndo + S = SLIDE com boost!,Corriendo + S = ¡SLIDE con impulso!
-HINT_RAMP,Ramp + SPACE/W = GIANT jump!,Rampa + ESPAÇO/W = pulo GIGANTE!,Rampa + ESPACIO/W = ¡salto GIGANTE!
+HINT_SLIDE,Running + {crouch} = SLIDE boost!,Correndo + {crouch} = SLIDE com boost!,Corriendo + {crouch} = ¡SLIDE con impulso!
+HINT_RAMP,Ramp + {jump} = GIANT jump!,Rampa + {jump} = pulo GIGANTE!,Rampa + {jump} = ¡salto GIGANTE!
 HINT_KEEP_MOVING,Keep moving to keep your speed!,Continue se movendo para manter a velocidade!,¡Sigue moviéndote para mantener la velocidad!
 HINT_LOOP,Go fast to make the loop! (Soda helps),Vá rápido para dar a volta no loop! (A Soda ajuda),¡Ve rápido para dar la vuelta al loop! (La Soda ayuda)
 SIGN_BUS,AIRPORT BUS →,ÔNIBUS AEROPORTO →,BUS AEROPUERTO →
@@ -63,6 +63,21 @@ GAME_TITLE,MR. SNOWMAN,MR. SNOWMAN,MR. SNOWMAN
 MENU_PLAY,Play,Jogar,Jugar
 MENU_QUIT,Quit,Sair,Salir
 MENU_LANGUAGE,Language: %s,Idioma: %s,Idioma: %s
+MENU_CONTROLS,Controls: %s,Controles: %s,Controles: %s
+CONTROLS_WASD_SHIFT,WASD + SHIFT,WASD + SHIFT,WASD + SHIFT
+CONTROLS_WASD_SPACE,WASD + SPACE,WASD + ESPAÇO,WASD + ESPACIO
+CONTROLS_ARROWS,ARROWS + RIGHT CTRL,SETAS + CTRL DIREITO,FLECHAS + CTRL DERECHO
+CONTROLS_HELP,{move} move · {crouch} crouch · {jump} jump · {dash} dash,{move} andar · {crouch} abaixar · {jump} pular · {dash} dash,{move} moverse · {crouch} agacharse · {jump} saltar · {dash} dash
+KEY_NAME_AD,A/D,A/D,A/D
+KEY_NAME_LEFT_RIGHT,LEFT/RIGHT ARROWS,SETAS ESQUERDA/DIREITA,FLECHAS IZQUIERDA/DERECHA
+KEY_NAME_W,W,W,W
+KEY_NAME_W_SPACE,W/SPACE,W/ESPAÇO,W/ESPACIO
+KEY_NAME_UP,UP ARROW,SETA PARA CIMA,FLECHA ARRIBA
+KEY_NAME_S,S,S,S
+KEY_NAME_DOWN,DOWN ARROW,SETA PARA BAIXO,FLECHA ABAJO
+KEY_NAME_SHIFT,SHIFT,SHIFT,SHIFT
+KEY_NAME_SPACE,SPACE,ESPAÇO,ESPACIO
+KEY_NAME_RIGHT_CTRL,RIGHT CTRL,CTRL DIREITO,CTRL DERECHO
 SCORE_ICE_CREAMS,Ice creams: %d/%d,Sorvetes: %d/%d,Helados: %d/%d
 SCORE_TOTAL,TOTAL,TOTAL,TOTAL
 SPEAKER_ATTENDANT,Info Desk,Atendente,Recepcionista

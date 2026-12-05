@@ -1,16 +1,18 @@
 extends CanvasLayer
 ## Menu de pausa (autoload "PauseMenu"). Abre com ESC (ação "pause").
-## Opções: continuar, voltar ao último checkpoint, recomeçar a fase do início.
+## Opções: continuar, voltar ao último checkpoint, recomeçar a fase do início, esquema de controles
+## (Enter/clique = próximo; A/D ou setas para os lados = anterior/próximo; embaixo mostra as teclas).
 ## Escolhe com W/S (ações menu_up/menu_down) ou setas + Enter, ou com o mouse.
 ## Não abre durante falas, cenas (cutscenes) ou a tela de fim — nesses momentos o jogo já está parado.
 
-const OPTIONS := ["PAUSE_RESUME", "PAUSE_CHECKPOINT", "PAUSE_RESTART"]
+const OPTIONS := ["PAUSE_RESUME", "PAUSE_CHECKPOINT", "PAUSE_RESTART", "MENU_CONTROLS"]
 const COLOR_NORMAL := Color("c9d6e3")
 const COLOR_SELECTED := Color("ffd34d")
 
 var _selected: int = 0
 var _labels: Array[Label] = []
 var _root: Control
+var _controls_help: Label
 
 
 func _ready() -> void:
@@ -42,6 +44,14 @@ func _build() -> void:
 		label.gui_input.connect(_on_label_input.bind(i))
 		_root.add_child(label)
 		_labels.append(label)
+
+	_controls_help = _make_label("", 8, Color(1, 1, 1, 0.7))
+	_controls_help.position = Vector2(10, 194)
+	_controls_help.size = Vector2(460, 24)
+	_controls_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_controls_help.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_controls_help.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_root.add_child(_controls_help)
 
 	var help := _make_label("PAUSE_HELP", 8, Color(1, 1, 1, 0.5))
 	help.position = Vector2(0, 222)
@@ -78,6 +88,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_select((_selected - 1 + OPTIONS.size()) % OPTIONS.size())
 	elif event.is_action_pressed("ui_down") or event.is_action_pressed("menu_down"):
 		_select((_selected + 1) % OPTIONS.size())
+	elif OPTIONS[_selected] == "MENU_CONTROLS" and (event.is_action_pressed("ui_left") or event.is_action_pressed("move_left")):
+		_change_controls(-1)
+	elif OPTIONS[_selected] == "MENU_CONTROLS" and (event.is_action_pressed("ui_right") or event.is_action_pressed("move_right")):
+		_change_controls(1)
 	elif event.is_action_pressed("ui_accept"):
 		_confirm()
 	else:
@@ -113,7 +127,11 @@ func _select(index: int) -> void:
 	for i in _labels.size():
 		var on: bool = i == _selected
 		_labels[i].add_theme_color_override("font_color", COLOR_SELECTED if on else COLOR_NORMAL)
-		_labels[i].text = ("> %s <" % tr(OPTIONS[i])) if on else OPTIONS[i]
+		var text: String = tr(OPTIONS[i])
+		if OPTIONS[i] == "MENU_CONTROLS":
+			text = text % GameSettings.control_scheme_name()
+		_labels[i].text = ("> %s <" % text) if on else text
+	_controls_help.text = GameSettings.format_keys(tr("CONTROLS_HELP"))
 
 
 func _on_label_input(event: InputEvent, index: int) -> void:
@@ -135,3 +153,10 @@ func _confirm() -> void:
 		"PAUSE_RESTART":
 			_close()
 			get_tree().reload_current_scene()
+		"MENU_CONTROLS":
+			_change_controls(1)
+
+
+func _change_controls(step: int) -> void:
+	GameSettings.cycle_control_scheme(step)
+	_select(_selected)

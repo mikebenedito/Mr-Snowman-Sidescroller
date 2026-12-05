@@ -36,10 +36,10 @@ horizontal_alignment = 1
 
 [node name="Buttons" type="VBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 110.0
-offset_top = 140.0
-offset_right = 370.0
-offset_bottom = 228.0
+offset_left = 40.0
+offset_top = 128.0
+offset_right = 440.0
+offset_bottom = 236.0
 theme_override_constants/separation = 6
 
 [node name="Play" type="Button" parent="Buttons"]
@@ -60,6 +60,15 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "MENU_LANGUAGE"
 flat = true
 
+[node name="Controls" type="Button" parent="Buttons"]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0.07, 0.1, 0.17, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+text = "MENU_CONTROLS"
+flat = true
+
 [node name="Quit" type="Button" parent="Buttons"]
 layout_mode = 2
 theme_override_constants/outline_size = 4
@@ -68,3 +77,17 @@ theme_override_font_sizes/font_size = 14
 theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 text = "MENU_QUIT"
 flat = true
+
+[node name="ControlsHelp" type="Label" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 240.0
+offset_right = 460.0
+offset_bottom = 264.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.6)
+theme_override_colors/font_outline_color = Color(0.07, 0.1, 0.17, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+autowrap_mode = 3
+auto_translate_mode = 2

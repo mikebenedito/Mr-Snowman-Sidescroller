@@ -118,6 +118,7 @@ Fase 2: `airport_info` (atendente, gatilho `Triggers/Info`); automáticas: `airp
 
 ### Dicas disponíveis (`text`)
 `HINT_MOVE`, `HINT_JUMP`, `HINT_SLOPE`, `HINT_SLIDE`, `HINT_DASH`, `HINT_SODA`, `HINT_RAMP`, `HINT_KEEP_MOVING`, `HINT_LOOP`, `HINT_CROWD`, `HINT_WALKWAY`, `HINT_CHUTE`.
+(As dicas com tecla — mover, pular, descer, dash, slide, rampa — mostram sozinhas as teclas do esquema de controles que o jogador escolheu.)
 
 ### Final da fase (ônibus)
 - Em **Props**: um `prop.tscn` com `kind` = BUS chamado **Bus**, e outro com `kind` = BUS_STOP.
