@@ -19,10 +19,13 @@ var ice_cream_total: int = 0
 ## Segundos jogados na fase (para de contar quando a fase termina).
 var elapsed_time: float = 0.0
 var deaths: int = 0
+## Mortes por motivo (HOLE, MELTED, DOG, RAT, CIA, GRILL, CHECKPOINT → quantas). Mostrado na tela de fim.
+var death_reasons: Dictionary[String, int] = {}
 var timer_running: bool = true
 
 
 func _ready() -> void:
+	add_to_group("hud")
 	_update_time_label()
 	_update_deaths_label()
 	_connect_player.call_deferred()
@@ -78,6 +81,8 @@ func _update_deaths_label() -> void:
 
 func _on_player_died() -> void:
 	deaths += 1
+	var reason: String = player.last_death_reason if player else ""
+	death_reasons[reason] = death_reasons.get(reason, 0) + 1
 	_update_deaths_label()
 
 

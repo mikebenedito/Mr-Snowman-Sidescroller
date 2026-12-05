@@ -14,6 +14,6 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player:
-		(body as Player).die.call_deferred()
+		(body as Player).die.call_deferred("HOLE")
 	elif body is Chaser:
 		(body as Chaser).fell_in_hole.call_deferred()

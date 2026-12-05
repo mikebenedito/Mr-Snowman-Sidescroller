@@ -58,6 +58,8 @@ const WINDUP_TIME: float = 0.3 ## Segundos com a mala em cima da cabeça antes d
 ## (elástico). 0 = desligado.
 @export var catch_up_speed: float = 300.0
 @export var catch_up_distance: float = 260.0
+## Ligado: nunca para para descansar (ex.: os agentes do beco, depois da porta).
+@export var never_tires: bool = false
 ## Bote: perto do boneco, se agacha um instante (aviso "!") e se joga para a frente. Pegou = tira mais
 ## vida e o boneco fica preso um instante. Dá para escapar pulando.
 @export var lunge: bool = true
@@ -367,7 +369,7 @@ func _chase(delta: float) -> void:
 
 	# Cansaço: depois de correr `run_blocks` blocos, para para descansar.
 	_run_distance += absf(velocity.x) * delta
-	if is_on_floor() and _run_distance >= stats.run_blocks * BLOCK:
+	if not never_tires and is_on_floor() and _run_distance >= stats.run_blocks * BLOCK:
 		state = State.RESTING
 		_rest_timer = stats.rest_time
 		shout_label.text = "AGENT_TIRED"

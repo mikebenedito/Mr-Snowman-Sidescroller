@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Tela de fim de fase: pontuação (sorvetes, tempo, mortes), total e nota (regras em scripts/score.gd).
-## As linhas contam uma de cada vez. Enter pula a contagem; depois, Enter recomeça.
+## As linhas contam uma de cada vez. Enter pula a contagem; depois, Enter vai para a próxima fase
+## (lista em `Levels`) ou, na última, recomeça. Ao lado das mortes, quantas foram de cada motivo.
 
 ## Segundos antes de aceitar Enter (para o Enter que fechou a última fala não pular a tela).
 const INPUT_DELAY := 1.0
@@ -13,6 +14,7 @@ const GRADE_COLORS: Dictionary[String, Color] = {
 
 var _shown_time: float = 0.0
 var _tween: Tween
+var _next_scene: String = "" ## Próxima fase ("" = recomeça esta).
 
 @onready var _root: Control = $Root
 @onready var _grade: Label = $Root/Grade
@@ -40,6 +42,9 @@ func show_screen(time_seconds: float, deaths: int, ice_creams: int, ice_cream_to
 	_grade.add_theme_color_override("font_color", GRADE_COLORS[letter])
 	_grade.modulate.a = 0.0
 	_grade.scale = Vector2(3, 3)
+	_next_scene = Levels.next_scene(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_hint.text = "PRESS_ENTER_NEXT" if _next_scene != "" else "PRESS_ENTER_RESTART"
+	$Root/DeathReasons.text = _death_reasons_text()
 	_hint.visible = false
 	visible = true
 	_shown_time = 0.0
@@ -73,4 +78,20 @@ func _process(delta: float) -> void:
 		_tween.custom_step(100.0) # Pula a contagem.
 	else:
 		get_tree().paused = false
-		get_tree().reload_current_scene()
+		if _next_scene != "":
+			get_tree().change_scene_to_file(_next_scene)
+		else:
+			get_tree().reload_current_scene()
+
+
+## "Buraco: 3", uma linha por motivo (mais mortes primeiro). Vazio se não morreu.
+func _death_reasons_text() -> String:
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	if hud == null or hud.death_reasons.is_empty():
+		return ""
+	var reasons: Array = hud.death_reasons.keys()
+	reasons.sort_custom(func(a: String, b: String) -> bool: return hud.death_reasons[a] > hud.death_reasons[b])
+	var lines: PackedStringArray = []
+	for reason: String in reasons:
+		lines.append("%s: %d" % [tr("DEATH_SHORT_" + reason), hud.death_reasons[reason]])
+	return "\n".join(lines)

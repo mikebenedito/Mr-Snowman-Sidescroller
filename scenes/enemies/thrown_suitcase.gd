@@ -67,7 +67,7 @@ func _on_body_entered(body: Node2D) -> void:
 	var player := body as Player
 	if player:
 		# Empurra para onde a mala estava indo (o "de onde veio" fica atrás dela).
-		player.take_hit(damage, global_position.x - signf(velocity.x) * 10.0, knockback)
+		player.take_hit(damage, global_position.x - signf(velocity.x) * 10.0, knockback, "CIA")
 	_break()
 
 

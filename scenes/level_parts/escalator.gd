@@ -6,7 +6,8 @@ extends Conveyor
 ## andando a favor, soma as velocidades; contra, perde velocidade. Para descer mais rápido, só pulando.
 ## A origem é o pé da escada (embaixo, no chão). Cada degrau = 16 px (igual ao grid dos tiles).
 ## Leva de 1 a 3 pessoas (só desenho, não colidem com ninguém): sobem/descem no sentido da escada,
-## andam um pouquinho ao chegar no fim e ficam paradas. Voltam ao começo quando o boneco morre.
+## andam um pouquinho ao chegar no fim e ficam paradas. Só começam a andar quando o boneco chega perto
+## (`riders_start_distance`). Voltam ao começo (esperando de novo) quando o boneco morre.
 
 enum Slope { RISES_RIGHT, RISES_LEFT }
 enum Direction { UP, DOWN }
@@ -53,8 +54,13 @@ const RAIL_HEIGHT: float = 18.0     ## Altura do corrimão acima dos degraus.
 		_setup_riders()
 		queue_redraw()
 
+## As pessoas só começam a andar com o boneco a até essa distância (px) da escada. 0 = andam desde o começo.
+@export var riders_start_distance: float = 220.0
+
 ## Pessoas: {look, start, d (px andados na rampa), walked, walk_max}.
 var _riders: Array[Dictionary] = []
+var _riders_moving: bool = false ## O boneco já chegou perto (as pessoas estão andando).
+var _player: Player
 
 
 func _ready() -> void:
@@ -72,6 +78,7 @@ func _connect_player() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player:
 		player.died.connect(_reset_riders)
+	_player = player
 
 
 ## 1 = o topo fica à direita, -1 = à esquerda.
@@ -149,6 +156,7 @@ func _setup_riders() -> void:
 
 
 func _reset_riders() -> void:
+	_riders_moving = false
 	for r in _riders:
 		r.d = r.start
 		r.walked = 0.0
@@ -156,6 +164,10 @@ func _reset_riders() -> void:
 
 ## Na rampa: anda com a escada (parado nos degraus). No fim: anda um pouco e para.
 func _move_riders(delta: float) -> void:
+	if not _riders_moving:
+		if not _player_near():
+			return
+		_riders_moving = true
 	var ramp: float = _length() * sqrt(2.0)
 	for r in _riders:
 		if r.d < ramp:
@@ -238,3 +250,16 @@ func _draw_barrier(at: Vector2, inward: float) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 10 + i * 4, y - 14), Vector2(x - 6 + i * 4, y - 14),
 				Vector2(x - 8 + i * 4, y - 10), Vector2(x - 12 + i * 4, y - 10)]), c)
 
+
+
+## O boneco está perto da escada? (Distância até o retângulo que ela ocupa.)
+func _player_near() -> bool:
+	if riders_start_distance <= 0.0:
+		return true
+	if _player == null:
+		return false
+	var rect := Rect2(global_position, Vector2.ZERO).expand(global_position + _top())
+	var p: Vector2 = _player.global_position
+	var dx: float = maxf(0.0, maxf(rect.position.x - p.x, p.x - rect.end.x))
+	var dy: float = maxf(0.0, maxf(rect.position.y - p.y, p.y - rect.end.y))
+	return dx <= riders_start_distance and dy <= riders_start_distance * 0.6

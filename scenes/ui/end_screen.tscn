@@ -120,6 +120,18 @@ theme_override_colors/font_color = Color(1, 0.83, 0.3, 1)
 theme_override_font_sizes/font_size = 14
 horizontal_alignment = 2
 
+[node name="DeathReasons" type="Label" parent="Root"]
+layout_mode = 0
+offset_left = 376.0
+offset_top = 84.0
+offset_right = 476.0
+offset_bottom = 176.0
+theme_override_colors/font_color = Color(1, 1, 1, 0.75)
+theme_override_colors/font_outline_color = Color(0.07, 0.1, 0.17, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 8
+auto_translate_mode = 2
+
 [node name="Grade" type="Label" parent="Root"]
 layout_mode = 0
 offset_left = 210.0

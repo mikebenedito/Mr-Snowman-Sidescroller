@@ -55,7 +55,7 @@ PAUSE_TITLE,PAUSED,PAUSADO,PAUSA
 PAUSE_RESUME,Resume,Continuar,Continuar
 PAUSE_CHECKPOINT,Back to last checkpoint,Voltar ao último checkpoint,Volver al último checkpoint
 PAUSE_RESTART,Restart from the beginning,Recomeçar do início,Reiniciar desde el principio
-PAUSE_HELP,ESC — resume,ESC — continuar,ESC — continuar
+PAUSE_HELP,ESC — resume · R — last checkpoint,ESC — continuar · R — último checkpoint,ESC — continuar · R — último checkpoint
 STATS_TIME,Time: %s,Tempo: %s,Tiempo: %s
 STATS_DEATHS,Deaths: %d,Mortes: %d,Muertes: %d
 SIGN_BUS_LEFT,← AIRPORT BUS,← ÔNIBUS AEROPORTO,← BUS AEROPUERTO
@@ -131,3 +131,22 @@ BOARD_CAIRO,CAIRO,CAIRO,EL CAIRO
 BOARD_NORTH_POLE,NORTH POLE,POLO NORTE,POLO NORTE
 BOARD_NOW,NOW,AGORA,AHORA
 BOARD_10MIN,10 MIN,10 MIN,10 MIN
+MENU_LEVEL_SELECT,Level select,Seletor de fases,Selector de niveles
+MENU_BACK,Back,Voltar,Volver
+LEVEL_1_NAME,Level 1 — The Street,Fase 1 — A Rua,Nivel 1 — La Calle
+LEVEL_2_NAME,Level 2 — The Airport,Fase 2 — O Aeroporto,Nivel 2 — El Aeropuerto
+PAUSE_MAIN_MENU,Back to main menu,Voltar ao menu principal,Volver al menú principal
+PRESS_ENTER_NEXT,Press ENTER for the next level,Aperte ENTER para ir para a próxima fase,Presiona ENTER para ir al siguiente nivel
+DEATH_HOLE,You fell into a hole!,Você caiu no buraco!,¡Caíste en un agujero!
+DEATH_MELTED,You melted!,Você derreteu!,¡Te derretiste!
+DEATH_DOG,The dog bit you until you melted!,O cachorro te mordeu até derreter!,¡El perro te mordió hasta derretirte!
+DEATH_RAT,The rat nibbled you until you melted!,O rato te roeu até derreter!,¡La rata te royó hasta derretirte!
+DEATH_CIA,Caught by the CIA!,Pego pela CIA!,¡Atrapado por la CIA!
+DEATH_GRILL,The grill melted you!,A churrasqueira te derreteu!,¡La parrilla te derritió!
+DEATH_SHORT_HOLE,Hole,Buraco,Agujero
+DEATH_SHORT_MELTED,Melted,Derreteu,Derretido
+DEATH_SHORT_DOG,Dog,Cachorro,Perro
+DEATH_SHORT_RAT,Rat,Rato,Rata
+DEATH_SHORT_CIA,CIA,CIA,CIA
+DEATH_SHORT_GRILL,Grill,Churrasqueira,Parrilla
+DEATH_SHORT_CHECKPOINT,Back to checkpoint,Voltou ao checkpoint,Volvió al checkpoint

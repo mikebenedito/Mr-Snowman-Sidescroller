@@ -129,6 +129,15 @@ var _ramp_lift: float = 0.0
 var _ramp_memory: float = 0.0
 var _hurt_timer: float = 0.0
 var _invulnerable_timer: float = 0.0
+## Motivo da última morte (chave usada em DEATH_*: HOLE, MELTED, DOG, RAT, CIA, GRILL, CHECKPOINT).
+## Lido pelo HUD (contagem por motivo) quando `died` é emitido.
+var last_death_reason: String = ""
+## Quem deu o último golpe (DOG, RAT, CIA, GRILL...) e há quanto tempo (s). Derreter logo depois
+## de um golpe conta como morte por ele (`HIT_BLAME_TIME`).
+var _last_hit_source: String = ""
+var _last_hit_age: float = INF
+var _dying: bool = false ## Tela de morte na frente; ainda não renasceu.
+const HIT_BLAME_TIME: float = 3.0
 var _stand_height: float = 0.0
 var _crouch_height: float = 16.0
 ## true no frame em que atropelou um obstáculo (ignora o "bateu na parede").
@@ -220,7 +229,7 @@ func _physics_process(delta: float) -> void:
 		_run_speed = base_speed
 
 	if global_position.y > death_y:
-		die()
+		die("HOLE")
 
 	_update_camera(delta)
 	_update_visual(delta)
@@ -331,8 +340,8 @@ func limit_speed(max_speed: float) -> void:
 
 ## Leva um golpe: perde vida, é empurrado para longe de `from_x` e fica
 ## invulnerável por um tempo. No Sugar Rush perde vida, mas não é empurrado nem perde a velocidade.
-## Retorna false se estava invulnerável.
-func take_hit(damage: float, from_x: float, knockback: Vector2) -> bool:
+## `source` = quem bateu (DOG, RAT, CIA, GRILL...), para o motivo da morte. Retorna false se estava invulnerável.
+func take_hit(damage: float, from_x: float, knockback: Vector2, source: String = "") -> bool:
 	# Durante cenas (cutscenes) nada machuca nem empurra o boneco (ex.: cachorro chegando no final).
 	if _invulnerable_timer > 0.0 or melt.is_melted or not controls_enabled:
 		return false
@@ -346,6 +355,8 @@ func take_hit(damage: float, from_x: float, knockback: Vector2) -> bool:
 		velocity = Vector2(dir * knockback.x, -knockback.y)
 		_hurt_timer = hurt_time
 	_invulnerable_timer = invulnerable_time
+	_last_hit_source = source
+	_last_hit_age = 0.0
 	hurt.emit()
 	melt.spend(damage)
 	return true
@@ -371,8 +382,24 @@ func set_cutscene_mode(on: bool) -> void:
 		_jump_buffer_timer = 0.0
 
 
-## Morreu (derreteu ou caiu): volta para o último checkpoint com a vida cheia.
-func die() -> void:
+## Morreu: volta para o último checkpoint com a vida cheia. `reason` = motivo (HOLE, CHECKPOINT...);
+## vazio = derreteu (vira DOG/RAT/CIA/GRILL se foi logo depois de um golpe deles, senão MELTED).
+## Antes de renascer, a tela de morte (autoload DeathScreen) mostra o motivo (não aparece no CHECKPOINT).
+func die(reason: String = "") -> void:
+	if _dying:
+		return
+	if reason == "":
+		reason = _last_hit_source if _last_hit_source != "" and _last_hit_age <= HIT_BLAME_TIME else "MELTED"
+	var screen: Node = get_tree().root.get_node_or_null("DeathScreen")
+	if screen and reason != "CHECKPOINT":
+		_dying = true
+		await screen.play(reason)
+		_dying = false
+		if not is_inside_tree():
+			return
+	last_death_reason = reason
+	_last_hit_source = ""
+	_last_hit_age = INF
 	died.emit()
 	respawn()
 
@@ -603,6 +630,7 @@ func _update_timers(delta: float, on_floor: bool) -> void:
 	_run_speed = minf(_run_speed, top_run_speed())
 	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
 	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
+	_last_hit_age += delta
 	_dash_cooldown_timer = maxf(_dash_cooldown_timer - delta, 0.0)
 	_slide_timer = maxf(_slide_timer - delta, 0.0)
 	_slide_cooldown_timer = maxf(_slide_cooldown_timer - delta, 0.0)

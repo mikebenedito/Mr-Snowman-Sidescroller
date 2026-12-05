@@ -720,9 +720,6 @@ kind = 5
 
 [node name="IceCreams" type="Node2D" parent="." unique_id=933610917]
 
-[node name="IceCream1" parent="IceCreams" unique_id=761197136 instance=ExtResource("12_r")]
-position = Vector2(330, 172)
-
 [node name="IceCream2" parent="IceCreams" unique_id=1980081766 instance=ExtResource("12_r")]
 position = Vector2(760, 172)
 

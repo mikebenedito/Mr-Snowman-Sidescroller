@@ -1,11 +1,12 @@
 extends CanvasLayer
 ## Menu de pausa (autoload "PauseMenu"). Abre com ESC (ação "pause").
-## Opções: continuar, voltar ao último checkpoint, recomeçar a fase do início, esquema de controles
+## Opções: continuar, voltar ao último checkpoint, recomeçar a fase do início, esquema de controles, menu principal
 ## (Enter/clique = próximo; A/D ou setas para os lados = anterior/próximo; embaixo mostra as teclas).
 ## Escolhe com W/S (ações menu_up/menu_down) ou setas + Enter, ou com o mouse.
+## Tecla R (ação "last_checkpoint"), jogando: volta ao último checkpoint na hora (igual à opção do menu).
 ## Não abre durante falas, cenas (cutscenes) ou a tela de fim — nesses momentos o jogo já está parado.
 
-const OPTIONS := ["PAUSE_RESUME", "PAUSE_CHECKPOINT", "PAUSE_RESTART", "MENU_CONTROLS"]
+const OPTIONS := ["PAUSE_RESUME", "PAUSE_CHECKPOINT", "PAUSE_RESTART", "MENU_CONTROLS", "PAUSE_MAIN_MENU"]
 const COLOR_NORMAL := Color("c9d6e3")
 const COLOR_SELECTED := Color("ffd34d")
 
@@ -33,12 +34,12 @@ func _build() -> void:
 	_root.add_child(shade)
 
 	var title := _make_label("PAUSE_TITLE", 20, Color.WHITE)
-	title.position = Vector2(0, 60)
+	title.position = Vector2(0, 56)
 	_root.add_child(title)
 
 	for i in OPTIONS.size():
 		var label := _make_label(OPTIONS[i], 11, COLOR_NORMAL)
-		label.position = Vector2(0, 104 + i * 22)
+		label.position = Vector2(0, 92 + i * 19)
 		label.mouse_filter = Control.MOUSE_FILTER_STOP
 		label.mouse_entered.connect(_select.bind(i))
 		label.gui_input.connect(_on_label_input.bind(i))
@@ -75,6 +76,10 @@ func is_open() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("last_checkpoint") and not is_open() and _can_open():
+		_player().die("CHECKPOINT")
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause"):
 		if is_open():
 			_close()
@@ -149,10 +154,13 @@ func _confirm() -> void:
 			var player := _player()
 			if player:
 				# Igual a morrer: volta ao checkpoint, sorvetes/cachorros/obstáculos voltam como estavam.
-				player.die()
+				player.die("CHECKPOINT")
 		"PAUSE_RESTART":
 			_close()
 			get_tree().reload_current_scene()
+		"PAUSE_MAIN_MENU":
+			_close()
+			get_tree().change_scene_to_file(Levels.MAIN_MENU)
 		"MENU_CONTROLS":
 			_change_controls(1)
 
